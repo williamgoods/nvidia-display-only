@@ -1,0 +1,21 @@
+{
+  "fixtureOnly": true,
+  "revision": "40336497f31bc7a1b03e3df1709747932e93b140",
+  "testUid": 0,
+  "targets": {
+    "NVAccel-binary": {"path": "/Library/Extensions/NVAccel.kext/Contents/MacOS/NVAccel", "sha256": "fixture-only", "mode": 493},
+    "NVAccel-info": {"path": "/Library/Extensions/NVAccel.kext/Contents/Info.plist", "sha256": "fixture-only", "mode": 420},
+    "NVRMFB-binary": {"path": "/Library/Extensions/NVRMFB.kext/Contents/MacOS/NVRMFB", "sha256": "fixture-only", "mode": 493},
+    "NVRMFB-info": {"path": "/Library/Extensions/NVRMFB.kext/Contents/Info.plist", "sha256": "fixture-only", "mode": 493},
+    "collection": {"path": "/Library/KernelCollections/AuxiliaryKernelExtensions.kc", "sha256": "fixture-only", "mode": 484},
+    "service": {"path": "/Library/LaunchDaemons/com.nullmoth.amd-display-relay.plist", "sha256": "fixture-only", "mode": 420},
+    "config": {"path": "/Library/GPUBundles/nvmtl/nvrm610.conf", "sha256": "fixture-only", "mode": 420},
+    "policy": {"path": "/Library/GPUBundles/nvmtl-allow.txt", "sha256": "fixture-only", "mode": 420},
+    "helper": {"path": "/Library/NullMoth/amd-relay/nvmtltest", "sha256": "fixture-only", "mode": 493},
+    "probe": {"path": "/Library/NullMoth/amd-relay/libnvwait_probe.dylib", "sha256": "fixture-only", "mode": 420},
+    "manager": {"path": "/Library/NullMoth/amd-relay/manage-display-relay.py", "sha256": "fixture-only", "mode": 420},
+    "state": {"path": "/Library/NullMoth/amd-relay/installed.json", "sha256": "fixture-only", "mode": 420},
+    "installer": {"path": "/Library/NullMoth/amd-relay/install.py", "sha256": "fixture-only", "mode": 420},
+    "recovery": {"path": "/Library/NullMoth/amd-relay/recover.sh", "sha256": "fixture-only", "mode": 493}
+  }
+}

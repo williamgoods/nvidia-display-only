@@ -1,0 +1,24 @@
+{
+  "nodes": {
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1796091610,
+        "narHash": "sha256-+kRNyWMEjdPeCDZhfpQgJwovU9qOO9HXNGIeJp1EERY=",
+        "rev": "fbbab26b90a0ffb561a0bbdf780a20761d729bbf",
+        "type": "tarball",
+        "url": "https://releases.nixos.org/nixpkgs/26.05-darwin/nixpkgs-darwin-26.05pre1019811.fbbab26b90a0/nixexprs.tar.xz?lastModified=1796091610&rev=fbbab26b90a0ffb561a0bbdf780a20761d729bbf"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://channels.nixos.org/nixpkgs-26.05-darwin/nixexprs.tar.xz"
+      }
+    },
+    "root": {
+      "inputs": {
+        "nixpkgs": "nixpkgs"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}

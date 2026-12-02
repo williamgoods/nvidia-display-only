@@ -1,0 +1,48 @@
+#!/bin/bash
+set -euo pipefail
+HERE=$(cd "$(dirname "$0")" && pwd)
+WORK=$(mktemp -d /private/tmp/nvd-log-test.XXXXXXXX)
+trap 'rm -rf "$WORK"' EXIT
+xcrun clang -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -DNVD_LOG_CAPACITY=64 -I"$HERE/include" "$HERE/tests/test-log.c" -o "$WORK/test-log"
+"$WORK/test-log" "$WORK/fixture.bin"
+for native in test-native-targets test-upload-plan test-topology test-wsaa-state test-host-source; do
+  xcrun clang -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+    -I"$HERE/native" "$HERE/tests/$native.c" -o "$WORK/$native"
+  "$WORK/$native"
+done
+for adapter in test-host-resource test-framebuffer-resource; do
+  xcrun clang++ -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+    -I"$HERE/tests/host-resource-mocks" -I"$HERE/native" -I"$HERE/upstream/kexts/NVRM/accel" \
+    "$HERE/tests/$adapter.cpp" -o "$WORK/$adapter"
+  "$WORK/$adapter"
+done
+xcrun clang++ -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -I"$HERE/native" "$HERE/tests/test-boot-diagnostics.cpp" -o "$WORK/test-boot-diagnostics"
+"$WORK/test-boot-diagnostics"
+xcrun clang++ -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -I"$HERE/tests/boot-diagnostic-mocks" -I"$HERE/native" \
+  "$HERE/native/boot-diagnostics.cpp" "$HERE/tests/test-boot-emitter.cpp" -o "$WORK/test-boot-emitter"
+"$WORK/test-boot-emitter"
+PYTHONDONTWRITEBYTECODE=1 python3 "$HERE/tests/test-tools.py" "$WORK/fixture.bin"
+PYTHONDONTWRITEBYTECODE=1 python3 "$HERE/tests/test-boot-log.py"
+PYTHONDONTWRITEBYTECODE=1 python3 "$HERE/tests/test-framebuffer-controller.py"
+PYTHONDONTWRITEBYTECODE=1 python3 "$HERE/tests/test-upstream-inputs.py"
+PYTHONDONTWRITEBYTECODE=1 python3 "$HERE/tests/test-trial.py"
+PYTHONDONTWRITEBYTECODE=1 python3 "$HERE/tests/test-native-recovery.py"
+PYTHONDONTWRITEBYTECODE=1 python3 "$HERE/tests/test-native-update.py"
+PYTHONDONTWRITEBYTECODE=1 python3 "$HERE/tools/decode-log.py" "$WORK/fixture.bin" > "$WORK/fixture.jsonl"
+PYTHONDONTWRITEBYTECODE=1 python3 "$HERE/tools/analyze-log.py" "$WORK/fixture.jsonl" > "$WORK/analysis.json"
+xcrun clang++ -std=c++17 -Wall -Wextra -Werror -fsyntax-only -I"$HERE/include" -x c++ - <<'CPP'
+#include "display_log.h"
+int main() {
+    static NvdLogRing ring;
+    NvdLogBatch batch;
+    nvd_log_init(&ring);
+    nvd_log_enable(&ring, 1);
+    nvd_log_write(&ring, NvdLogRecord{});
+    nvd_log_trigger(&ring, 0);
+    return !nvd_log_read(&ring, 0, &batch);
+}
+CPP
+echo 'PASS: log core, offline analysis and temporary-install recovery tests. Hardware output requires a separate reboot test.'
