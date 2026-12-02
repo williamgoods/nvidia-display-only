@@ -7,17 +7,13 @@
 #include <IOKit/IOWorkLoop.h>
 #include <IOKit/IOInterruptEventSource.h>
 #include <IOKit/IOTimerEventSource.h>
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wsign-conversion"
-#pragma clang diagnostic ignored "-Wimplicit-int-conversion"
-#pragma clang diagnostic ignored "-Wshorten-64-to-32"
-#include "nvkms-kapi.h"
-#pragma clang diagnostic pop
+#include "kms-interface.h"
 #include "rm-interface.h"
 #include "target-state.h"
 #include "snapshot-ring.h"
 #include "display_log.h"
 
+class NvdGammaOutput;
 class NvdOutputEngine : public OSObject {
     OSDeclareDefaultStructors(NvdOutputEngine)
 public:
@@ -31,6 +27,7 @@ public:
     /* Returns false without freeing ANY storage if DMA or scanout is uncertain.
      * The caller must then keep the engine and its KAPI device alive. */
     bool shutdown(NvKmsKapiSurface *retainedHandoff = nullptr);
+    IOReturn applyGamma(NvdGammaOutput *, NvKmsKapiSurface *retainedBoot);
     void free() override;
 private:
     struct Source { IOBufferMemoryDescriptor *memory; NvU64 *pages; unsigned count; bool prepared; } sources[SNAPSHOT_SLOTS] = {};
@@ -48,6 +45,7 @@ private:
     static void wakeAction(OSObject *, IOInterruptEventSource *, int);
     static void timerAction(OSObject *, IOTimerEventSource *);
     static IOReturn shutdownAction(OSObject *,void *,void *,void *,void *);
+    static IOReturn gammaAction(OSObject *,void *,void *,void *,void *);
     void step(); void fault(int status); void note(unsigned, uint64_t frame = 0, uint64_t a = 0, uint64_t b = 0, int result = 0);
     bool releaseStorage();
     bool shutdownLocked(NvKmsKapiSurface *);

@@ -111,7 +111,7 @@ class PackageTransitionTests(unittest.TestCase):
     def test_package_and_exact_baseline(self):
         update.package(self.package);update.baseline(self.package)
     def test_unknown_transition_refused(self):
-        for pair in [('0.1.5','0.1.3'),('0.1.6','0.1.5'),('0.1.4','0.1.2'),('0.1.3','0.1.1'),('../outside','0.1.2')]:
+        for pair in [('0.1.5','0.1.3'),('0.1.6','0.1.4'),('0.1.7','0.1.6'),('0.1.4','0.1.2'),('0.1.3','0.1.1'),('../outside','0.1.2')]:
             with self.assertRaises(AssertionError):update.contract_versions(dict(targetVersion=pair[0],baselineVersion=pair[1]))
     def test_resealed_wrong_contract_refused(self):
         self.save('update-contract.json',dict(targetVersion='0.1.2',baselineVersion='0.1.1'));self.seal()
@@ -138,6 +138,13 @@ class DiagnosticPackageTransitionTests(PackageTransitionTests):
 class FramebufferPackageTransitionTests(PackageTransitionTests):
     target_version='0.1.5'
     baseline_version='0.1.4'
+
+class GammaPackageTransitionTests(PackageTransitionTests):
+    target_version='0.1.6'
+    baseline_version='0.1.5'
+
+    def test_explicit_latest_pair_only(self):
+        self.assertEqual(update.contract_versions(dict(targetVersion='0.1.6',baselineVersion='0.1.5')),('0.1.6','0.1.5'))
 
 
 if __name__=='__main__':unittest.main()

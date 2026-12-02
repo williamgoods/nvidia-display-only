@@ -1,5 +1,5 @@
 {
-  description = "NVIDIA display-only 0.1.5: pinned Nix build orchestration for Intel macOS";
+  description = "NVIDIA display-only 0.1.6: pinned Nix build orchestration for Intel macOS";
 
   inputs.nixpkgs.url = "https://channels.nixos.org/nixpkgs-26.05-darwin/nixexprs.tar.xz";
 

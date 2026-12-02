@@ -9,6 +9,7 @@
 class IOSurface;
 class NvdDiagnosticClient;
 class NvdDisplayTopology;
+class NvdGammaOutput;
 class NvdFramebuffer : public IOFramebuffer {
     OSDeclareDefaultStructors(NvdFramebuffer)
 public:
@@ -38,6 +39,8 @@ public:
     IOItemCount getConnectionCount() override { return 1; }
     IOReturn getAttribute(IOSelect, uintptr_t *) override;
     IOReturn setAttribute(IOSelect,uintptr_t) override;
+    IOReturn setGammaTable(UInt32, UInt32, UInt32, void *) override;
+    IOReturn setGammaTable(UInt32, UInt32, UInt32, void *, bool) override;
     IOReturn getAttributeForConnection(IOIndex, IOSelect, uintptr_t *) override;
     IOReturn getDDCBlock(IOIndex, UInt32, IOSelect, IOOptionBits, UInt8 *, IOByteCount *) override;
     bool hasDDCConnect(IOIndex index) override { return !index && connected && edidBytes>=128; }
@@ -46,6 +49,7 @@ public:
     IOReturn setInterruptState(void *, UInt32) override;
     IOReturn callPlatformFunction(const OSSymbol *, bool, void *, void *, void *, void *) override;
     bool capture(IOSurface *,const struct NvdHostSource &);
+    IOReturn transactionGamma(OSObject *, uint64_t dirtyBits);
     void transactionArrived() { __atomic_fetch_add(&displayTransactions,1,__ATOMIC_RELAXED); }
     bool copyLinkTiming(uint32_t *,unsigned);
     NvdLogRing *journal() { return &events; }
@@ -61,6 +65,8 @@ private:
     uint64_t bootGeneration=0;uint32_t bootLeases=0;
     uint64_t (*physicalForVA)(const void *) = nullptr;
     NvdOutputEngine *engine = nullptr; uint64_t epoch = 0;
+    NvdGammaOutput *gamma = nullptr;
+    uintptr_t gammaScale[3] = {0x10000, 0x10000, 0x10000};
     NvdDisplayTopology *topology=nullptr;
     uint64_t displayTransactions=0,publishedTransactions=UINT64_MAX,publishedFrames=UINT64_MAX;
     uint32_t windowServerState=kIOWSAA_DriverOpen;

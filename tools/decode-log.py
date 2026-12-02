@@ -10,7 +10,8 @@ RECORD = struct.Struct('<QQQQQQIIiI')
 NAMES = ['session_open', 'gpu_init_begin', 'gpu_init_end', 'display_found', 'mode_begin', 'mode_end',
          'present', 'source_ready_begin', 'source_ready_end', 'snapshot_begin', 'snapshot_end', 'publish',
          'worker_wake', 'dma_submit', 'dma_fence', 'flip_submit', 'scanout_latched', 'coalesced',
-         'rejected', 'timeout', 'recovery_begin', 'recovery_end', 'sleep', 'wake', 'session_close', 'trigger','windowserver_state']
+         'rejected', 'timeout', 'recovery_begin', 'recovery_end', 'sleep', 'wake', 'session_close', 'trigger','windowserver_state',
+         'gamma_caps', 'gamma_request', 'gamma_saved', 'gamma_submit', 'gamma_latched', 'gamma_failed', 'gamma_scale', 'gamma_transaction', 'gamma_result']
 
 def inspect(path):
     data = path.read_bytes()
@@ -44,9 +45,18 @@ def decode(path, output, emit_metadata=True, previous=0):
                 raise ValueError('invalid event ordering or kind')
             previous = ident
             # IDs remain decimal strings so JavaScript viewers cannot round them.
-            output.write(json.dumps(dict(type='event', id=str(ident), tick=str(tick), session=str(session),
+            row = dict(type='event', id=str(ident), tick=str(tick), session=str(session),
                 frame=str(frame), event=NAMES[kind - 1], head=head, result=result, flags=flags,
-                value0=str(value0), value1=str(value1))) + '\n')
+                value0=str(value0), value1=str(value1))
+            if row['event'].startswith('gamma_'):
+                row['gamma_generation'] = str(frame)  # Independent of desktop frame/session epochs.
+            if row['event'] == 'gamma_request':
+                row.update(channels=value0 & 0xffffffff, width=value0 >> 32, entries=value1, sync_requested=bool(flags & 1))
+            if row['event'] == 'gamma_saved': row['deferred'] = bool(flags & 2)
+            if row['event'] == 'gamma_submit':
+                row.update(raw_apply_ok=bool(value0), raw_flip_result=value1 if value1 < (1 << 63) else value1 - (1 << 64),
+                           lut_slot=flags >> 8, replay=bool(flags & 4))
+            output.write(json.dumps(row) + '\n')
     return previous
 
 

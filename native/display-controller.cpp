@@ -1,5 +1,7 @@
 /* A new output frontend using the vendor's display interface only. */
 #include "display-controller.h"
+#include "gamma-output.h"
+#include "gamma-transaction.h"
 #include "core-display-interface.h"
 #include "display-topology.h"
 #include "agdc-timing-wire.h"
@@ -45,11 +47,17 @@ bool NvdFramebuffer::initialize(IOService *provider) {
     device = kms->allocateDevice(&params); if (!device || !kms->grabOwnership(device)) return false;
     NvKmsKapiDeviceResourcesInfo *resources = (NvKmsKapiDeviceResourcesInfo *)IOMalloc(sizeof(*resources));
     if (!resources) return false; bzero(resources,sizeof(*resources));
-    bool ok = kms->getDeviceResourcesInfo(device,resources);
-    if (ok) { alignment = resources->caps.pitchAlignment; heads = resources->numHeads; }
+    bool ok = kms->getDeviceResourcesInfo(device,resources);NvKmsLUTCaps olutCaps={};
+    if (ok) {
+        alignment = resources->caps.pitchAlignment; heads = resources->numHeads;
+        olutCaps=resources->lutCaps.olut;
+    }
     IOFree(resources,sizeof(*resources));
     if (!ok || !heads || heads > 8 || !alignment || alignment > 4096 || (alignment & (alignment-1))) return false;
     if (!chooseExternal() || !listModes()) return false;
+    gamma = new NvdGammaOutput;
+    if(!gamma)return false;
+    gamma->configure(kms,device,head,olutCaps,&events);
     // Firmware console writes can otherwise race RM's BAR1 mappings and corrupt
     // private VRAM. This is console handoff, never PCI aperture relocation.
     if(!getPlatform())return false;
@@ -187,7 +195,13 @@ bool NvdFramebuffer::applyBoot(unsigned index) {
         l.config.compParams.compMode=NVKMS_COMPOSITION_BLENDING_MODE_OPAQUE;l.config.tearing=NV_FALSE;
         l.flags.surfaceChanged=l.flags.srcXYChanged=l.flags.srcWHChanged=l.flags.dstXYChanged=l.flags.dstWHChanged=NV_TRUE;
     }
-    if(!kms->applyModeSetConfig(device,request,reply,NV_TRUE) || reply->flipResult!=NV_KMS_FLIP_RESULT_SUCCESS) {
+    IOReturn colorResult = gamma ? gamma->stage(request->headRequestedConfig[head]) : kIOReturnSuccess;
+    if(colorResult != kIOReturnSuccess) {
+        kms->destroySurface(device,surface);note(NVD_MODE_END,colorResult);return false;
+    }
+    bool raw = kms->applyModeSetConfig(device,request,reply,NV_TRUE);
+    bool accepted = gamma ? gamma->submitted(raw,(int)reply->flipResult) : raw && reply->flipResult==NV_KMS_FLIP_RESULT_SUCCESS;
+    if(!accepted) {
         // A failed request is not treated as proof that the new surface is unused.
         quarantineDevice();note(NVD_MODE_END,kIOReturnIOError);return false;
     }
@@ -196,7 +210,9 @@ bool NvdFramebuffer::applyBoot(unsigned index) {
         if(!kms->getFlipPendingStatus(device,head,NVKMS_KAPI_LAYER_PRIMARY_IDX,&pending))break;
         if(!pending) { latched=true;break; }IOSleep(1);
     }
-    if(!latched) { quarantineDevice();note(NVD_MODE_END,kIOReturnTimeout);return false; }
+    if(!latched) { if(gamma)gamma->failed(kIOReturnTimeout);quarantineDevice();note(NVD_MODE_END,kIOReturnTimeout);return false; }
+    if(gamma && !gamma->completed()) { quarantineDevice();note(NVD_MODE_END,kIOReturnIOError);return false; }
+    if(gamma)gamma->publish(this);
     if(kms->framebufferConsoleDisabled)kms->framebufferConsoleDisabled(device);
     bootSurface=surface;if(prior)kms->destroySurface(device,prior);
     // Same-mode CPU/GPU handoff and resume keep the SAME aperture allocation
@@ -306,6 +322,11 @@ void nvd_framebuffer_release(NvdFramebuffer *f,const NvdFramebufferBacking &s) {
     else IOLog("NVDisplayOnly: framebuffer lease identity mismatch; retaining allocation until reboot\n");
 }
 IOReturn NvdFramebuffer::getAttribute(IOSelect selector,uintptr_t *value) {
+    if(selector==kIOFBRedGammaScaleAttribute || selector==kIOFBGreenGammaScaleAttribute || selector==kIOFBBlueGammaScaleAttribute) {
+        if(!value || !gate)return kIOReturnBadArgument;
+        unsigned c=selector==kIOFBRedGammaScaleAttribute?0:selector==kIOFBGreenGammaScaleAttribute?1:2;
+        IORecursiveLockLock(gate);*value=gammaScale[c];IORecursiveLockUnlock(gate);return kIOReturnSuccess;
+    }
     if(selector==kIOWindowServerActiveAttribute) {
         if(!value)return kIOReturnBadArgument;
         *value=__atomic_load_n(&windowServerState,__ATOMIC_ACQUIRE);return kIOReturnSuccess;
@@ -314,6 +335,13 @@ IOReturn NvdFramebuffer::getAttribute(IOSelect selector,uintptr_t *value) {
     return IOFramebuffer::getAttribute(selector,value);
 }
 IOReturn NvdFramebuffer::setAttribute(IOSelect selector,uintptr_t value) {
+    if(selector==kIOFBRedGammaScaleAttribute || selector==kIOFBGreenGammaScaleAttribute || selector==kIOFBBlueGammaScaleAttribute) {
+        if(!gate || value>UINT32_MAX)return kIOReturnBadArgument;
+        unsigned c=selector==kIOFBRedGammaScaleAttribute?0:selector==kIOFBGreenGammaScaleAttribute?1:2;
+        IORecursiveLockLock(gate);gammaScale[c]=value;
+        NvdLogRecord r={};r.tick=mach_absolute_time();r.kind=NVD_GAMMA_SCALE;r.head=head;r.value0=c;r.value1=value;nvd_log_write(&events,r);
+        IORecursiveLockUnlock(gate);return kIOReturnSuccess; // Remember, don't multiply already-scaled tables.
+    }
     if(selector!=kIOWindowServerActiveAttribute)return IOFramebuffer::setAttribute(selector,value);
     int action=nvd_wsaa_action(value);IOReturn result=kIOReturnBadArgument;
     if(action!=NVD_WSAA_INVALID && gate) {
@@ -333,6 +361,54 @@ IOReturn NvdFramebuffer::setAttribute(IOSelect selector,uintptr_t value) {
     // Called for access-state transitions, not on the frame producer hot path.
     IOLog("NVDisplayOnly: WindowServer access request %#lx -> %#x; accepted %#x\n",(unsigned long)value,result,__atomic_load_n(&windowServerState,__ATOMIC_ACQUIRE));
     note(NVD_WINDOWSERVER_STATE,result,value);return result;
+}
+IOReturn NvdFramebuffer::setGammaTable(UInt32 channels,UInt32 count,UInt32 width,void *data) {
+    return setGammaTable(channels,count,width,data,true);
+}
+IOReturn NvdFramebuffer::setGammaTable(UInt32 channels,UInt32 count,UInt32 width,void *data,bool sync) {
+    if(!gate)return kIOReturnNotReady;
+    IORecursiveLockLock(gate);IOReturn result=kIOReturnNotReady;
+    if(gamma && device && !quarantine && !__atomic_load_n(&stopping,__ATOMIC_ACQUIRE)) {
+        result=gamma->save(channels,count,width,data,sync,!powered);
+        if(result==kIOReturnSuccess && powered) {
+            result=!connected?kIOReturnNotReady:engine?engine->applyGamma(gamma,bootSurface):gamma->update(display,modes[current],bootSurface);
+            if(gamma->lease.uncertain)quarantineDevice();
+        }
+        gamma->finishRequest(result,!powered);gamma->publish(this);
+        if(gamma->requests<=3 || result!=kIOReturnSuccess)
+            IOLog("NVDisplayOnly: gamma request %llu: %u channels x %u entries x %u bits -> %#x; saved %llu, completed %llu, deferred %u, uncertain %u\n",
+                gamma->requests,channels,count,width,result,gamma->desiredGeneration,gamma->lease.completedGeneration,!powered,gamma->lease.uncertain);
+    }
+    IORecursiveLockUnlock(gate);return result;
+}
+class IOAccelDisplayPipeGammaTable2 : public OSObject {
+public:
+    unsigned getTableCount() const; // Exported Darwin 24 integer getter, no FPU.
+};
+IOReturn NvdFramebuffer::transactionGamma(OSObject *object,uint64_t dirty) {
+    IOReturn result=kIOReturnSuccess;unsigned count=0;size_t length=0;uint16_t *planar=nullptr;
+    if(dirty & NVD_TRANSACTION_UNSUPPORTED_GAMMA)result=kIOReturnUnsupported; // Never claim unsupported pre/HDR stages applied.
+    else if(!object) {
+        uint16_t linear[2]={0,65535};result=setGammaTable(1,2,16,linear,true); // Explicit table removal restores identity.
+    } else if(!object->metaCast("IOAccelDisplayPipeGammaTable2"))result=kIOReturnBadArgument;
+    else {
+        const void *data=nullptr;
+        // Verified init/free/getTableCount/getTableEntry: data+0x10, byte length+0x18.
+        // Transaction owns the immutable object for this entire synchronous call.
+        bcopy((const uint8_t *)object+0x10,&data,sizeof(data));
+        bcopy((const uint8_t *)object+0x18,&length,sizeof(length));
+        if(data && length>=48 && length<=16+4096*16) {
+            count=((IOAccelDisplayPipeGammaTable2 *)object)->getTableCount();
+            if(count>=2 && count<=4096 && length==16+(size_t)count*16) {
+                planar=(uint16_t *)IOMalloc((size_t)count*3*sizeof(*planar));
+                result=!planar?kIOReturnNoMemory:!nvd_gamma_transaction_planar(planar,data,length,count)?kIOReturnBadArgument:
+                    setGammaTable(3,count,16,planar,true);
+            }else result=kIOReturnBadArgument;
+        }else result=kIOReturnBadArgument;
+    }
+    if(planar)IOFree(planar,(size_t)count*3*sizeof(*planar));
+    NvdLogRecord r={};r.tick=mach_absolute_time();r.kind=NVD_GAMMA_TRANSACTION;r.head=head;r.result=(int32_t)result;
+    r.value0=dirty;r.value1=count;nvd_log_write(&events,r);return result;
 }
 IOReturn NvdFramebuffer::getAttributeForConnection(IOIndex index,IOSelect selector,uintptr_t *value) {
     if(index)return kIOReturnBadArgument;
@@ -503,7 +579,8 @@ void NvdFramebuffer::stop(IOService *provider) {
 }
 void NvdFramebuffer::free() {
     if(bootLeases) { quarantineDevice();return; }
-    if(!quarantine) { if(device) { releaseBoot();kms->releaseOwnership(device);kms->freeDevice(device);device=nullptr; } }
+    if(!quarantine && gamma && !gamma->releaseStorage()) { quarantineDevice();return; }
+    if(!quarantine) { if(device) { releaseBoot();kms->releaseOwnership(device);kms->freeDevice(device);device=nullptr; }delete gamma;gamma=nullptr; }
     if(request)IOFree(request,sizeof(*request));if(reply)IOFree(reply,sizeof(*reply));if(gate)IORecursiveLockFree(gate);
     if(callbackLock)IOSimpleLockFree(callbackLock);if(callbackControl)IOLockFree(callbackControl);
     if(diagnosticControl)IOLockFree(diagnosticControl);

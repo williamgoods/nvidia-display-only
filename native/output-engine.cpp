@@ -2,6 +2,7 @@
  * One private work loop owns DMA/flip state; producer threads only fill snapshots.
  * No work on the producer thread waits for GPU completion or display locks. */
 #include "output-engine.h"
+#include "gamma-output.h"
 #include <mach/mach_time.h>
 #include <mach/thread_policy.h>
 #include <IOKit/IOMapper.h>
@@ -218,6 +219,20 @@ void NvdOutputEngine::step() {
     IOLockUnlock(lock);
     if (!valid) { fault(kIOReturnNotPermitted); return; }
     if (!stopped) timer->setTimeoutUS(0); // Consume the newest ready snapshot next.
+}
+
+IOReturn NvdOutputEngine::applyGamma(NvdGammaOutput *gamma, NvKmsKapiSurface *boot) {
+    if (!loop || !gamma || !boot) return kIOReturnNotReady;
+    return loop->runAction(gammaAction, this, gamma, boot);
+}
+IOReturn NvdOutputEngine::gammaAction(OSObject *owner, void *color, void *boot, void *, void *) {
+    auto *me = (NvdOutputEngine *)owner; auto *gamma = (NvdGammaOutput *)color;
+    IOLockLock(me->lock); bool closed = me->closing || me->faulted; IOLockUnlock(me->lock);
+    if (closed) return kIOReturnNotReady;
+    NvKmsKapiSurface *surface = me->targetSet.front == NVD_NO_TARGET ? (NvKmsKapiSurface *)boot : me->targets[me->targetSet.front].surface;
+    IOReturn result = gamma->update(me->display, me->mode, surface);
+    if (gamma->lease.uncertain) me->fault((int)result);
+    return result;
 }
 
 bool NvdOutputEngine::submitSurface(NvKmsKapiSurface *surface) {

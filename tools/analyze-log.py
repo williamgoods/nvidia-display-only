@@ -12,13 +12,14 @@ PAIRS = {
     'dma_fence': ('dma_submit', 'dma_completion'),
     'flip_submit': ('dma_fence', 'fence_to_flip'),
     'scanout_latched': ('flip_submit', 'submit_to_scanout'),
-    'recovery_end': ('recovery_begin', 'recovery')
+    'recovery_end': ('recovery_begin', 'recovery'),
+    'gamma_latched': ('gamma_submit', 'gamma_commit_to_latch_observation')
 }
 STARTS = {start for start, _ in PAIRS.values()} | {'present'}
 
 def analyze(stream):
     metadata = None; begins = {}; spans = {}; missing = {}; faults = []; counts = {}; slow = []; markers = []
-    last_id = 0; gaps = 0
+    last_id = 0; gaps = 0; last_gamma_saved = None; last_gamma_completed = None; gamma_deferred = 0
     for line in stream:
         row = json.loads(line)
         if row['type'] == 'metadata':
@@ -37,6 +38,9 @@ def analyze(stream):
         key = (row['session'], row['head'], row['frame'])
         event = row['event']
         counts[event] = counts.get(event, 0) + 1
+        if event == 'gamma_saved':
+            last_gamma_saved = row['frame']; gamma_deferred += bool(row['flags'] & 2)
+        if event == 'gamma_latched': last_gamma_completed = row['frame']
         if event == 'trigger': markers.append(row)
         if event == 'dma_fence' and row['result'] == 0:
             if not row['flags'] & (1 << 17):
@@ -77,6 +81,11 @@ def analyze(stream):
         unmatched_start_events=dict(Counter(key[-1] for key in begins)),
         unobserved_end_events=[end for end, (start, _) in PAIRS.items() if not counts.get(end) and counts.get(start)],
         record_id_gaps=gaps, faults=faults,
+        gamma=dict(last_observed_saved_generation=last_gamma_saved, last_observed_completed_generation=last_gamma_completed,
+                   deferred_requests=gamma_deferred, requests=counts.get('gamma_request',0),
+                   submissions=counts.get('gamma_submit',0), completions=counts.get('gamma_latched',0),
+                   failures=counts.get('gamma_failed',0), transaction_updates=counts.get('gamma_transaction',0),
+                   limitation='Generations are not desktop frame IDs. Completed means the coupled primary flip notifier was observed, not a colorimeter or physical scanout timestamp. Capture boundaries may omit requests/completions.'),
         limitation='Same-session/head/frame boundaries. DMA wall time includes scheduling/fence visibility; GPU device interval requires valid flag. Transfer host thread CPU includes command encoding. Snapshot wall time includes descheduling. Flip return is not physical scanout. No input-to-display latency measurement.')
 
 def main():

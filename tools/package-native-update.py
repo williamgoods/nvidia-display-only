@@ -45,7 +45,7 @@ def package(build,out,target_version='0.1.2',baseline_version='0.1.1'):
     for name in ('NVDCore','NVDisplayOnly'):shutil.copytree(build/(name+'.kext'),out/(name+'.kext'))
     for name in ('collect-native-log','build-state.json'):shutil.copyfile(build/name,out/name)
     for name in ('update-native.py','preflight-native.py','decode-log.py','analyze-log.py'):shutil.copyfile(HERE/name,out/name)
-    if target_version in ('0.1.4','0.1.5'):shutil.copyfile(HERE/'analyze-boot-log.py',out/'analyze-boot-log.py')
+    if target_version in ('0.1.4','0.1.5','0.1.6'):shutil.copyfile(HERE/'analyze-boot-log.py',out/'analyze-boot-log.py')
     (out/'collect-native-log').chmod(0o755)
     (out/'baseline-current.json').write_text(json.dumps(record,indent=2)+'\n')
     (out/'preflight-evidence.json').write_text(json.dumps(proof,indent=2)+'\n')
@@ -67,6 +67,11 @@ def package(build,out,target_version='0.1.2',baseline_version='0.1.1'):
             '内存来自已有 console/handoff 扫描缓冲，不冒充 AMD 源或私有 DMA 目标；不强置 pipe active。\n'
             '新增 fb-memory-init/prepare/complete 与 fb-resource-prepare/complete 启动日志。\n'
             '只读检查和主机测试不等于外屏已恢复，仍需用户手动重启验证。\n\n')
+    if target_version=='0.1.6':
+        diagnostic_note=('0.1.6 在已出图的 0.1.5 基础上新增真实 Gamma/输出 LUT 与 SDR 桌面 post-gamma 事务支持。\n'
+            '颜色请求、保存、原始提交结果、完成观察和失败分别记录，保留 LUT front/pending 退役与不确定资源隔离。\n'
+            '主机测试和构建通过，不代表实机夜览生效。重启后先在静止桌面开关夜览、调节色温并核对颜色日志。\n'
+            '仍限定 Darwin 24 x86_64 SDR；HDR/pregamma/post-CSC VID 事务不支持。\n\n')
     (out/'UPDATE-README.txt').write_text(f'''{target_version} 原生输出试验更新
 
 {diagnostic_note}安装前核对 {baseline_version} 当前文件、缓存和状态，验证原来两份 3.1.907 备份与 Recovery。

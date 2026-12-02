@@ -5,6 +5,7 @@
  */
 #include "display-controller.h"
 #include "version.h"
+#include "gamma-transaction.h"
 #include "IOGraphicsAccelerator2.h"
 #include "IOAccelEventMachineFast2.h"
 #include "IOAccelLegacyDisplayMachine.h"
@@ -49,6 +50,8 @@ public:
     unsigned getTransactionID() const; // Verified exported Darwin 24 method.
     IOSurface *getPlaneIOSurface(unsigned,unsigned) const;
     OSObject *getPlaneResource(unsigned,unsigned) const;
+    uint64_t getTransactionDirtyBits() const;
+    OSObject *getPipePostGammaTable() const;
 };
 class NvdBridge;
 class NvdHostEvents : public IOAccelEventMachineFast2 {
@@ -141,6 +144,11 @@ public:
         framebuffer->transactionArrived();
         bool expected=false;
         if(!__atomic_compare_exchange_n(&consumingSource,&expected,true,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return finish(kIOReturnBusy,NVD_R_BUSY);
+        uint64_t dirty=t->getTransactionDirtyBits();
+        if(dirty & (NVD_TRANSACTION_POST_GAMMA|NVD_TRANSACTION_UNSUPPORTED_GAMMA)) {
+            IOReturn color=framebuffer->transactionGamma(t->getPipePostGammaTable(),dirty);
+            if(color!=kIOReturnSuccess) { __atomic_store_n(&consumingSource,false,__ATOMIC_RELEASE);return finish(color,NVD_R_FORMAT); }
+        }
         IOSurface *surface=t->getPlaneIOSurface(0,0);
         if(!surface && !t->getPlaneResource(0,0)) { __atomic_store_n(&consumingSource,false,__ATOMIC_RELEASE);return finish(kIOReturnSuccess,NVD_R_ABSENT); }
         auto *resource=OSDynamicCast(NvdHostResource,t->getPlaneResource(0,0));

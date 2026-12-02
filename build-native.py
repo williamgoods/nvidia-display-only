@@ -62,7 +62,7 @@ def build(ogkm, out):
     for unwanted in ('NVRMUserClient','IOAccelNVRMBridge','nvrm_gpuva_alloc','nvrm_surfshare_rm','nvrm_pmgr_configure_tgp'):
         assert unwanted not in core_symbols,'Unwanted interface still linked: '+unwanted
     objects=[]
-    for name in ['output-engine','display-controller','desktop-bridge','display-topology','diagnostics','boot-diagnostics']:
+    for name in ['output-engine','gamma-output','display-controller','desktop-bridge','display-topology','diagnostics','boot-diagnostics']:
         run(['xcrun','clang++',*flags(ogkm,source),'-c',source/'native'/f'{name}.cpp','-o',out/f'{name}.o'],out/f'{name}-compile.log')
         assert not (out/f'{name}-compile.log').read_text().strip(), 'Native compile emitted diagnostics: '+name
         objects.append(out/f'{name}.o')

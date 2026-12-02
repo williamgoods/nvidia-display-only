@@ -6,11 +6,15 @@ trap 'rm -rf "$WORK"' EXIT
 xcrun clang -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -DNVD_LOG_CAPACITY=64 -I"$HERE/include" "$HERE/tests/test-log.c" -o "$WORK/test-log"
 "$WORK/test-log" "$WORK/fixture.bin"
-for native in test-native-targets test-upload-plan test-topology test-wsaa-state test-host-source; do
+for native in test-native-targets test-upload-plan test-topology test-wsaa-state test-host-source test-gamma-table test-gamma-transaction; do
   xcrun clang -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
     -I"$HERE/native" "$HERE/tests/$native.c" -o "$WORK/$native"
   "$WORK/$native"
 done
+xcrun clang++ -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -I"$HERE/tests/gamma-mocks" -I"$HERE/native" -I"$HERE/include" \
+  "$HERE/native/gamma-output.cpp" "$HERE/tests/test-gamma-output.cpp" -o "$WORK/test-gamma-output"
+"$WORK/test-gamma-output"
 for adapter in test-host-resource test-framebuffer-resource; do
   xcrun clang++ -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
     -I"$HERE/tests/host-resource-mocks" -I"$HERE/native" -I"$HERE/upstream/kexts/NVRM/accel" \
@@ -26,6 +30,8 @@ xcrun clang++ -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefin
 "$WORK/test-boot-emitter"
 PYTHONDONTWRITEBYTECODE=1 python3 "$HERE/tests/test-tools.py" "$WORK/fixture.bin"
 PYTHONDONTWRITEBYTECODE=1 python3 "$HERE/tests/test-boot-log.py"
+PYTHONDONTWRITEBYTECODE=1 python3 "$HERE/tests/test-gamma-log.py"
+PYTHONDONTWRITEBYTECODE=1 python3 "$HERE/tests/test-gamma-controller.py"
 PYTHONDONTWRITEBYTECODE=1 python3 "$HERE/tests/test-framebuffer-controller.py"
 PYTHONDONTWRITEBYTECODE=1 python3 "$HERE/tests/test-upstream-inputs.py"
 PYTHONDONTWRITEBYTECODE=1 python3 "$HERE/tests/test-trial.py"

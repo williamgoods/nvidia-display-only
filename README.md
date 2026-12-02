@@ -3,7 +3,7 @@
 实验性的 macOS 输出驱动：AMD GPU 渲染应用和桌面，NVIDIA Copy Engine 将驱动自有快照
 复制到私有显存，再由 NVIDIA 显示引擎从 HDMI/DisplayPort 扫描输出。
 
-这是 0.1.5 的源码保存仓库，不是上游 Pull Request，也不是通用安装包。
+本仓库从 0.1.5 的出图源码快照继续开发，当前源码版本为 0.1.6；不是上游 Pull Request，也不是通用安装包。
 源代码、测试和 Nix 构建入口保留；本机日志、恢复备份、安装回执、固件、SDK 和二进制未上传。
 
 ## 当前状态
@@ -13,7 +13,9 @@ HiDPI 逻辑尺寸 1280×720。三个私有目标的整帧 GPU 上传/回读自�
 
 仍是实验版：
 
-- 夜览尚未生效：Gamma 表设置被拒，新驱动缺少真实输出 LUT 更新路径。
+- 0.1.6 已补齐传统 Gamma 接口和 SDR 桌面 post-gamma 事务的真实输出 LUT 路径，
+  主机测试和 Nix 构建通过；已在同一台主机安装，用户重启后确认可用。
+  这是单机使用反馈，不替代颜色曲线测量、完整颜色功能或长期稳定性验收。
 - 一分钟自然桌面采样没有驱动故障或日志丢失，但有待提交帧合并和完成观测长尾。
 - 启动时仍有旧式 scanout 初始化告警；热插拔、DPMS、睡眠唤醒和长期稳定性未完整验证。
 - 首版只面向一台外接显示器、BGRA8 SDR、macOS 15 / Darwin 24 x86_64；不提供 NVIDIA
@@ -21,6 +23,7 @@ HiDPI 逻辑尺寸 1280×720。三个私有目标的整帧 GPU 上传/回读自�
 
 提交返回不代表物理扫描完成；主机观测 DMA 等待不代表纯 GPU 执行时间，也不是输入到显示延迟。
 详细的非敏感进度说明见 [docs/STATUS.md](docs/STATUS.md)。
+颜色实现、版本限制、诊断字段和实机验收要求见 [docs/GAMMA.md](docs/GAMMA.md)。
 
 ## Nix 构建
 
@@ -45,14 +48,14 @@ nix run .#verify
 需要已移植的 NVIDIA 620.70.06 RM/NVKMS 基础。若已有匹配的 Darwin 静态库：
 
 ```sh
-nix run .#build -- --ogkm /path/to/ogkm-620.70.06 --out ./out/native-0.1.5
+nix run .#build -- --ogkm /path/to/ogkm-620.70.06 --out ./out/native-0.1.6
 ```
 
 从一份全新的、未经修改的 NVIDIA 620.70.06 源码准备基础：
 
 ```sh
 nix run .#foundation -- --pristine /path/to/pristine-ogkm-620.70.06 --out ./out/foundation
-nix run .#build -- --ogkm ./out/foundation/ogkm-620.70.06 --out ./out/native-0.1.5
+nix run .#build -- --ogkm ./out/foundation/ogkm-620.70.06 --out ./out/native-0.1.6
 ```
 
 基础构建应用上游补丁并重建 Darwin NVKMS，移除 Linux 专用的外部 return thunk ABI。
