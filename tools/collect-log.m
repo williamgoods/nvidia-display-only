@@ -207,6 +207,8 @@ int main(int argc, char **argv) { @autoreleasepool {
             @"The helper refreshes logging state every 250 ms; initial DMA spans can be missing."]} mutableCopy];
     if(NVD_NATIVE_ONLY) {
         metadata[@"amdSourceState"]=amdSourceState();
+        metadata[@"pipelineDiagnostics"]=@{@"revision":@1,@"linkNormalMinIntervalNs":@1000000000,
+            @"linkRequestedMinIntervalNs":@500000000,@"slowCeThresholdNs":@7000000};
         metadata[@"variant"]=@"native_display_only";metadata[@"nativeCEBackend"]=@YES;
         metadata[@"kernelSha256"]=sha(@"/Library/Extensions/NVDisplayOnly.kext/Contents/MacOS/NVDisplayOnly");
         metadata[@"coreSha256"]=sha(@"/Library/Extensions/NVDCore.kext/Contents/MacOS/NVDCore");
@@ -220,7 +222,8 @@ int main(int argc, char **argv) { @autoreleasepool {
             @"Yield scopes cover synchronous engine flips only; unavailable/missing is not zero. Source operation IDs link explicitly to desktop frames and use NVDBoundaryEpoch. Source lock time is CPU access synchronization, not AMD GPU execution time.",
             @"VBL action logs sample 1/32 ordinary deliveries plus late/batched/skew/unavailable cases. Callback-to-family delay is a host observation, not physical scanout. Batching/count skew is not a dropped-VBL count. Yield totals have core lifetime; source/VBL totals have framebuffer lifetime. Counter snapshots are not atomic transactions.",
             @"CE work/progress diagnostics copy cached results from original submissions/polls, without a second hardware completion read. Pre-submit completion is cached. Progress samples include first/terminal/change and 1/32 ordinary polls; payload gaps are not GPU time.",
-            @"PCIe Link Status is read at most once per second outside the framebuffer capture gate; its host read time is logged. It is not a GPU clock or memory/PCIe throughput measurement. Unavailable/read failure does not stop display output."];
+            @"Transaction timing starts at performTransaction, after unmeasured producer preparation. Queue reader tags are observations, not isolated scheduler waits. Capture gate tags may change after a failed try-lock. Missing records do not imply zero.",
+            @"PCIe Link Status is read outside the capture gate: normal reads >=1s apart; logging-enabled >=7ms CE observations may request an extra read, with every read >=500ms apart. Request age is logged; the bounded mailbox keeps latest and may miss short episodes. It is not a GPU clock or memory/PCIe throughput measurement. Unavailable/read failure does not stop display output."];
     }
     [[NSJSONSerialization dataWithJSONObject:metadata options:NSJSONWritingPrettyPrinted error:NULL]
         writeToFile:[folder stringByAppendingPathComponent:@"metadata.json"] atomically:YES];

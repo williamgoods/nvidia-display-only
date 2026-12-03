@@ -48,8 +48,9 @@ public:
     IOReturn unregisterInterrupt(void *) override;
     IOReturn setInterruptState(void *, UInt32) override;
     IOReturn callPlatformFunction(const OSSymbol *, bool, void *, void *, void *, void *) override;
-    bool capture(IOSurface *,const struct NvdHostSource &);
+    bool capture(IOSurface *,const struct NvdHostSource &,uint64_t transactionOperation=0);
     IOReturn transactionGamma(OSObject *, uint64_t dirtyBits);
+    void recordPipeline(unsigned,uint64_t,uint64_t,uint64_t,uint64_t,int=0,unsigned=NVD_PIPELINE_AVAILABLE);
     void transactionArrived() { __atomic_fetch_add(&displayTransactions,1,__ATOMIC_RELAXED); }
     bool copyLinkTiming(uint32_t *,unsigned);
     NvdLogRing *journal() { return &events; }
@@ -72,6 +73,9 @@ private:
     uint64_t publishedWorkerTick=0;
     NvdYieldInterface yieldApi={};
     NvdCeDiagnosticInterface ceApi={};
+    NvdSlowLinkRequest pendingLinkRequest={};
+    uint64_t seenSlowFrame=0,seenSlowSession=0;bool linkHasSample=false;
+    uint32_t gatePath=NVD_GATE_UNKNOWN;
     uint64_t linkSampleAt=0,linkSampleTick=0;uint32_t linkResult=NVD_LINK_NO_INTERFACE,linkRaw=0;
     NvdTimingStats linkTiming={};
     uint64_t publishedLink[10]={UINT64_MAX,UINT64_MAX,UINT64_MAX,UINT64_MAX,UINT64_MAX,
@@ -104,6 +108,9 @@ private:
     void recordSource(unsigned,uint64_t,uint64_t,uint64_t,int);
     void publishBoundaries();
     void sampleDeviceLink();
+    uint32_t lockGate(unsigned);
+    bool tryGate(unsigned,uint32_t &);
+    void unlockGate(uint32_t);
     unsigned rowBytes(unsigned index) const;
     void note(unsigned kind, int result = 0, uint64_t detail = 0);
     static void event(const NvKmsKapiEvent *);

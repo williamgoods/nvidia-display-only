@@ -13,6 +13,7 @@
 #include "snapshot-ring.h"
 #include "display_log.h"
 #include "kms-yield.h"
+#include "pipeline-diagnostics.h"
 
 class NvdGammaOutput;
 class IOService;
@@ -26,6 +27,7 @@ public:
     bool capture(const void *readySource, uint64_t bytes,uint64_t sourceOperation=0,uint64_t sourceSession=0);
     void setYieldDiagnostics(const NvdYieldInterface &api) { yieldApi=api; }
     void setCeDiagnostics(const NvdCeDiagnosticInterface &api) { ceApi=api; }
+    bool copySlowLinkRequest(NvdSlowLinkRequest &r) const { return nvd_slow_link_copy(slowLinkMailbox,r); }
     uint64_t acceptedFrames() const { return __atomic_load_n(&submittedFrames,__ATOMIC_ACQUIRE); }
     void publishScheduling(IOService *); // Atomic counters only; caller owns framebuffer gate.
     bool accepting() { if(!lock)return false;IOLockLock(lock);bool ready=!closing && !faulted;IOLockUnlock(lock);return ready; }
@@ -61,6 +63,9 @@ private:
     uint64_t tracedProgress=0;bool haveTracedProgress=false;
     // Diagnostic state only, serialized by the existing workloop gate.
     uint64_t frameStarted=0,frameDmaPolls=0,frameFlipQueries=0,frameRmNs=0,frameKmsNs=0,frameMaxCallNs=0;
+    NvdSlowLinkMailbox slowLinkMailbox={};
+    uint64_t lastAcceptedFrame=0,priorFlipWaitAt=0;
+    bool priorFlipWaited=false;
     bool frameDiagnosticOpen=false,frameDmaObserved=false,frameClockInvalid=false;
     NvdLogRing *log = nullptr; NvdTargetSet targetSet = {}; SnapshotRing snapshots = {};
     SnapshotTicket sourceTicket = {}; NvdTargetTicket targetTicket = {};
@@ -75,6 +80,7 @@ private:
     void step(); void fault(int status); void note(unsigned, uint64_t frame = 0, uint64_t a = 0, uint64_t b = 0, int result = 0, unsigned flags = 0);
     void schedulePoll(unsigned microseconds, unsigned reason);
     void cancelPoll(); bool pollExpired();
+    void recordQueueDrops(const NvdQueueProbe &,uint64_t,unsigned);
     void recordCall(unsigned operation,uint64_t start,uint64_t end,int rawResult,bool ok,unsigned detail=0);
     void recordCeSubmit(bool ok);
     void recordCeProgress(bool complete,uint64_t returnedAt);

@@ -29,6 +29,7 @@ prefix=r'''
 #include "display_log.h"
 #include "kms-yield.h"
 #include "ce-diagnostics.h"
+#include "pipeline-diagnostics.h"
 constexpr IOReturn kIOReturnNotPermitted=0xe00002e2;
 using NV_STATUS=int;constexpr int NV_OK=0;
 static uint64_t tick=1000;
@@ -115,6 +116,7 @@ struct NvdOutputEngine : OSObject {
     uint64_t publishedYield[6]={UINT64_MAX,UINT64_MAX,UINT64_MAX,UINT64_MAX,UINT64_MAX,UINT64_MAX};
     NvdCeDiagnosticInterface ceApi={};uint64_t ceTraceFailures=0,publishedCeFailures=UINT64_MAX,publishedCeAvailable=UINT64_MAX;
     uint64_t tracedProgress=0;bool haveTracedProgress=false;
+    NvdSlowLinkMailbox slowLinkMailbox={};uint64_t lastAcceptedFrame=0,priorFlipWaitAt=0;bool priorFlipWaited=false;
     NvKmsKapiRequestedModeSetConfig requestStorage={};NvKmsKapiRequestedModeSetConfig *request=&requestStorage;
     NvKmsKapiModeSetReplyConfig replyStorage={};NvKmsKapiModeSetReplyConfig *reply=&replyStorage;
     NvKmsKapiDisplay display=9;NvKmsKapiDisplayMode mode={};
@@ -133,6 +135,7 @@ struct NvdOutputEngine : OSObject {
     static void wakeAction(OSObject *,IOInterruptEventSource *,int);
     static void timerAction(OSObject *,IOTimerEventSource *);
     void schedulePoll(unsigned,unsigned);void cancelPoll();bool pollExpired();void publishScheduling(IOService *);
+    void recordQueueDrops(const NvdQueueProbe &,uint64_t,unsigned);
     void step();void fault(int);void note(unsigned,uint64_t=0,uint64_t=0,uint64_t=0,int=0,unsigned=0);
     void recordCall(unsigned,uint64_t,uint64_t,int,bool,unsigned=0);void finishFrameDiagnostic(unsigned);
     bool copyCeTrace(NvdCeTrace &);void recordCeSubmit(bool);void recordCeProgress(bool,uint64_t);
@@ -159,6 +162,11 @@ static NvdLogRecord lastRecord() {
 static NvdLogRecord kindRecord(unsigned kind) {
     NvdLogBatch batch={};assert(nvd_log_read(&journal,0,&batch));
     for(unsigned i=0;i<batch.count;++i)if(batch.records[i].kind==kind)return batch.records[i];
+    assert(false);return {};
+}
+static NvdLogRecord lastKindRecord(unsigned kind) {
+    NvdLogBatch batch={};assert(nvd_log_read(&journal,0,&batch));
+    for(unsigned i=batch.count;i>0;--i)if(batch.records[i-1].kind==kind)return batch.records[i-1];
     assert(false);return {};
 }
 static void fire(NvdOutputEngine &e,uint64_t lateNs=0) {
@@ -284,7 +292,32 @@ int main() {
       assert(e.submittedFrames==1 && !e.faulted && !e.frameDiagnosticOpen && journal.lost>0); }
     { NvdOutputEngine e;e.log=nullptr;gpuDone=true;publish(e);NvdOutputEngine::wakeAction(&e,e.wake,1);
       assert(e.submittedFrames==1 && e.callStats[0].calls==1 && e.callStats[1].calls==1 && !e.faulted); }
-    puts("PASS: actual worker scheduling, timer cancellation/latency, direct ready wake, real completion/retirement and fault quarantine");
+    { NvdOutputEngine e;gpuDone=true;publish(e);NvdOutputEngine::wakeAction(&e,e.wake,1);
+      auto r=lastKindRecord(NVD_PRIOR_FLIP_WAIT);
+      assert(r.value0==0 && r.value1==0 && r.flags==NVD_PIPELINE_AVAILABLE);
+      assert(e.lastAcceptedFrame==1);
+      publish(e);flipPending=true;NvdOutputEngine::wakeAction(&e,e.wake,1);
+      r=lastKindRecord(NVD_PRIOR_FLIP_PENDING);
+      assert(r.frame==2 && r.value0==1 && r.flags==(NVD_PIPELINE_AVAILABLE|NVD_PIPELINE_PRIOR_KNOWN));
+      flipPending=false;fire(e);r=lastKindRecord(NVD_PRIOR_FLIP_WAIT);
+      assert(r.frame==2 && r.value0==250000 && r.value1==1);
+      assert(r.flags==(NVD_PIPELINE_AVAILABLE|NVD_PIPELINE_PRIOR_KNOWN|NVD_PIPELINE_WAITED));
+      assert(e.lastAcceptedFrame==2 && e.submittedFrames==2 && !e.faulted); }
+    { NvdOutputEngine e;gpuDone=flipPending=true;publish(e);NvdOutputEngine::wakeAction(&e,e.wake,1);
+      tick=e.priorFlipWaitAt-1;flipPending=false;e.step();auto r=lastKindRecord(NVD_PRIOR_FLIP_WAIT);
+      assert(r.value0==0 && r.flags==(NVD_PIPELINE_AVAILABLE|NVD_PIPELINE_CLOCK_INVALID|NVD_PIPELINE_WAITED));
+      assert(e.submittedFrames==1 && !e.faulted); }
+    { NvdOutputEngine e;gpuDone=true;submitTicks=1750000;
+      publish(e);NvdOutputEngine::wakeAction(&e,e.wake,1);NvdSlowLinkRequest r={};
+      assert(nvd_slow_link_copy(e.slowLinkMailbox,r));
+      assert(r.tick==tick && r.frame==1 && r.session==e.session && e.submittedFrames==1); }
+    { NvdOutputEngine e;gpuDone=true;submitTicks=1749999;
+      publish(e);NvdOutputEngine::wakeAction(&e,e.wake,1);NvdSlowLinkRequest r={};
+      assert(!nvd_slow_link_copy(e.slowLinkMailbox,r) && e.submittedFrames==1); }
+    { NvdOutputEngine e;gpuDone=true;submitTicks=2000000;assert(nvd_log_enable(e.log,0));
+      publish(e);NvdOutputEngine::wakeAction(&e,e.wake,1);NvdSlowLinkRequest r={};
+      assert(!nvd_slow_link_copy(e.slowLinkMailbox,r) && e.submittedFrames==1 && !e.faulted); }
+    puts("PASS: actual worker scheduling, timer cancellation/latency, direct ready wake, measured prior flip waits, slow-CE requests, real completion/retirement and fault quarantine");
 }
 '''
 

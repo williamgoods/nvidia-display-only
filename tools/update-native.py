@@ -25,7 +25,7 @@ BASE=Path('/Library/NullMoth/native-output-trial')
 def contract_versions(value):
     assert isinstance(value,dict) and set(value)=={'targetVersion','baselineVersion'},'Invalid update contract'
     pair=(value['targetVersion'],value['baselineVersion'])
-    assert pair in (('0.1.2','0.1.1'),('0.1.3','0.1.2'),('0.1.4','0.1.3'),('0.1.5','0.1.4'),('0.1.6','0.1.5'),('0.1.7','0.1.6'),('0.1.8','0.1.7'),('0.1.9','0.1.8'),('0.1.10','0.1.9'),('0.1.11','0.1.10')),'Unsupported native update transition'
+    assert pair in (('0.1.2','0.1.1'),('0.1.3','0.1.2'),('0.1.4','0.1.3'),('0.1.5','0.1.4'),('0.1.6','0.1.5'),('0.1.7','0.1.6'),('0.1.8','0.1.7'),('0.1.9','0.1.8'),('0.1.10','0.1.9'),('0.1.11','0.1.10'),('0.1.12','0.1.11')),'Unsupported native update transition'
     return pair
 
 

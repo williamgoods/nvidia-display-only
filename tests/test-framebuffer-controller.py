@@ -11,6 +11,7 @@ functions=text[start:end]
 assert functions.count('bool nvd_framebuffer_')==2 and functions.count('void nvd_framebuffer_release(')==1
 prefix=r'''
 #include <cassert>
+#include "pipeline-diagnostics.h"
 #include <cstdio>
 #include "framebuffer-backing.h"
 #include <libkern/c++/OSObject.h>
@@ -31,6 +32,11 @@ IODeviceMemory *IODeviceMemory::withRange(uint64_t,uint64_t bytes) {
 using IOMemoryDescriptor=IODeviceMemory;
 class NvdFramebuffer : public OSObject {
 public:
+    uint32_t gatePath=0;
+    uint32_t lockGate(unsigned path) { IORecursiveLockLock(gate);return nvd_gate_enter(&gatePath,path); }
+    bool tryGate(unsigned path,uint32_t &prior) { if(!IORecursiveLockTryLock(gate))return false;prior=nvd_gate_enter(&gatePath,path);return true; }
+    void unlockGate(uint32_t prior) { nvd_gate_leave(&gatePath,prior);IORecursiveLockUnlock(gate); }
+
     Lock held;Lock *gate=&held;bool stopping=false,powered=true,connected=true,quarantine=false;
     void *device=this,*bootMemory=this,*bootSurface=this,*bootMap=this;
     uint64_t bootGeneration=1,bootPhysical=0x80000000,bootBytes=14745600;
@@ -77,6 +83,6 @@ with tempfile.TemporaryDirectory(prefix='nvd-fb-controller-',dir='/private/tmp')
     path=Path(folder);source=path/'test.cpp';source.write_text(prefix+functions+suffix)
     binary=path/'test'
     subprocess.run(['xcrun','clang++','-std=c++17','-O1','-g','-Wall','-Wextra','-Werror',
-                    '-fsanitize=address,undefined','-I'+str(HERE/'native'),
+                    '-fsanitize=address,undefined','-I'+str(HERE/'upstream/kexts/NVRM/accel'),'-I'+str(HERE/'native'),
                     '-I'+str(HERE/'tests/host-resource-mocks'),source,'-o',binary],check=True)
     subprocess.run([binary],check=True)

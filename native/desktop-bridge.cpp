@@ -4,6 +4,8 @@
  * Unsupported factories return NULL; no fake 3D/compute/video objects are made.
  */
 #include "display-controller.h"
+#include <mach/mach_time.h>
+extern "C" void absolutetime_to_nanoseconds(uint64_t,uint64_t *);
 #include "version.h"
 #include "gamma-transaction.h"
 #include "IOGraphicsAccelerator2.h"
@@ -135,9 +137,16 @@ public:
         nvd_boot_record(op,NVD_B_VALIDATE,true,NVD_D_IOR,result,NVD_R_NONE,diagnosticId(),t?t->getTransactionID():0);return result;
     }
     IOReturn performTransaction(IOAccelDisplayPipeTransaction2 *t) override {
+        uint64_t started=mach_absolute_time();
         unsigned transaction=t?t->getTransactionID():0;
         uint64_t op=nvd_boot_enter(NVD_B_PERFORM,diagnosticId(),transaction);
+        if(framebuffer)framebuffer->recordPipeline(NVD_TRANSACTION_BEGIN,op,started,transaction,0,0,
+            t?NVD_PIPELINE_AVAILABLE:0);
         auto finish=[&](IOReturn result,NvdBootReason reason,uint64_t resource=0,uint64_t source=0) {
+            uint64_t ended=mach_absolute_time(),ns=0;bool valid=ended>=started;
+            if(valid)absolutetime_to_nanoseconds(ended-started,&ns);
+            if(framebuffer)framebuffer->recordPipeline(NVD_TRANSACTION_END,op,ended,ns,reason,(int)result,
+                NVD_PIPELINE_AVAILABLE|(valid?0:NVD_PIPELINE_CLOCK_INVALID));
             nvd_boot_record(op,NVD_B_PERFORM,true,NVD_D_IOR,result,reason,diagnosticId(),transaction,resource,source);return result;
         };
         if(!t || !framebuffer)return finish(kIOReturnNotAttached,NVD_R_NOT_ATTACHED);
@@ -156,7 +165,7 @@ public:
         // complete. The producer surface is never accessed by the async worker.
         NvdHostSource source={};
         NvdBootReason reason=!surface?NVD_R_NO_SURFACE:!resource?NVD_R_NO_RESOURCE:NVD_R_NONE;
-        bool copied=surface && resource && resource->sourceFor(surface,source,&reason) && framebuffer->capture(surface,source);
+        bool copied=surface && resource && resource->sourceFor(surface,source,&reason) && framebuffer->capture(surface,source,op);
         if(!copied && reason==NVD_R_NONE)reason=NVD_R_SNAPSHOT;
         __atomic_store_n(&consumingSource,false,__ATOMIC_RELEASE);
         return finish(copied?kIOReturnSuccess:kIOReturnNotReady,reason,resource?resource->diagnosticId():0,source.id);

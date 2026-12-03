@@ -14,7 +14,9 @@ NAMES = ['session_open', 'gpu_init_begin', 'gpu_init_end', 'display_found', 'mod
          'gamma_caps', 'gamma_request', 'gamma_saved', 'gamma_submit', 'gamma_latched', 'gamma_failed', 'gamma_scale', 'gamma_transaction', 'gamma_result',
          'worker_policy', 'worker_poll', 'output_call', 'frame_calls', 'frame_call_time', 'frame_worker_time',
          'flip_yield','source_lock_call','source_capture','source_link','vbl_delivery','vbl_signals',
-         'ce_plan','ce_submit_work','ce_submit_base','ce_progress','device_link']
+         'ce_plan','ce_submit_work','ce_submit_base','ce_progress','device_link',
+         'transaction_begin','transaction_end','transaction_source','queue_publish','queue_coalesced',
+         'prior_flip_pending','prior_flip_wait','capture_gate_busy','link_sample_context']
 
 def inspect(path):
     data = path.read_bytes()
@@ -121,6 +123,19 @@ def decode(path, output, emit_metadata=True, previous=0):
                     row.update(observed_completed=str(value0) if valid else None,shared_submitted=str(value1) if valid else None,
                                poll_ordinal=result if result>0 else None,raw_result_domain='poll ordinal',
                                completion_observed=bool(flags&8),sampled=bool(flags&16),progress_changed=bool(flags&32))
+            if row['event'] in ('transaction_end','prior_flip_wait'):
+                row.update(duration_ns=str(value0) if flags&1 and not flags&2 else None,
+                           raw_result_domain='IOReturn' if row['event']=='transaction_end' else 'diagnostic observation')
+            if row['event']=='transaction_begin':row['transaction_id']=str(value0) if flags&1 else None
+            if row['event']=='transaction_source':row['source_operation']=str(value0) if flags&1 else None
+            if row['event']=='queue_publish':row['observed_reader']=str(value0) if value0 and flags&1 else None
+            if row['event']=='queue_coalesced':
+                row.update(dropped_frame=str(value0) if flags&1 and value0 else None,
+                           replacement_frame=str(frame),observed_reader=str(value1) if value1 else None)
+            if row['event']=='capture_gate_busy':
+                row.update(observed_gate_path=value0 if flags&1 else None,raw_result_domain='NvdBootReason')
+            if row['event']=='link_sample_context':
+                row.update(sample_boundary_epoch=str(value0),request_age_ns=str(value1) if not flags&2 else None)
             if row['event']=='device_link':
                 available=bool(flags&1) and result==0
                 row.update(raw_result_domain='NvdLinkResult',link_available=available,

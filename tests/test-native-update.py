@@ -161,7 +161,7 @@ class CallTimingPackageTransitionTests(PackageTransitionTests):
 
     def test_explicit_call_timing_pair_only(self):
         self.assertEqual(update.contract_versions(dict(targetVersion='0.1.8',baselineVersion='0.1.7')),('0.1.8','0.1.7'))
-        for target,baseline in [('0.1.8','0.1.6'),('0.1.7','0.1.8'),('0.1.12','0.1.11')]:
+        for target,baseline in [('0.1.8','0.1.6'),('0.1.7','0.1.8'),('0.1.13','0.1.12')]:
             with self.assertRaises(AssertionError):
                 update.contract_versions(dict(targetVersion=target,baselineVersion=baseline))
 
@@ -192,5 +192,14 @@ class JointPackageTransitionTests(PackageTransitionTests):
         self.assertEqual(update.contract_versions(dict(targetVersion='0.1.11',baselineVersion='0.1.10')),('0.1.11','0.1.10'))
         for baseline in ('0.1.9','0.1.11'):
             with self.assertRaises(AssertionError):update.contract_versions(dict(targetVersion='0.1.11',baselineVersion=baseline))
+
+class PipelinePackageTransitionTests(PackageTransitionTests):
+    target_version='0.1.12'
+    baseline_version='0.1.11'
+
+    def test_explicit_pipeline_pair_only(self):
+        self.assertEqual(update.contract_versions(dict(targetVersion='0.1.12',baselineVersion='0.1.11')),('0.1.12','0.1.11'))
+        for baseline in ('0.1.10','0.1.12','../outside'):
+            with self.assertRaises(AssertionError):update.contract_versions(dict(targetVersion='0.1.12',baselineVersion=baseline))
 
 if __name__=='__main__':unittest.main()

@@ -225,10 +225,39 @@ def offline_amd(build, mount, folder):
     save(work / 'report.json', dict(result='passed', installsNothing=True, expected=expected))
 
 
+def joint_transition(pair):
+    # Only the two reviewed transitions are supported; never infer or skip a baseline.
+    supported = {'0.1.11': ('0.1.10', '0.9.0'), '0.1.12': ('0.1.11', '1.0.1')}
+    target = pair.get('nvidiaVersion')
+    assert target in supported and pair.get('nootedredVersion') == '1.0.1', 'Unsupported paired transition'
+    assert pair.get('pair') == 'joint-' + target + '-nr1.0.1', 'Paired identity differs'
+    baseline, amd_baseline = supported[target]
+    return target, baseline, amd_baseline
+
+
+def verify_prior_joint(target, baseline, efi, bundle):
+    if target == '0.1.11':
+        return
+    assert (target, baseline) == ('0.1.12', '0.1.11')
+    prior_folder = BASE / 'joint-updates/joint-0.1.11-nr1.0.1'
+    regular(prior_folder / 'state.json')
+    prior = read(prior_folder / 'state.json')
+    assert prior['status'] == 'installed_restart_required', 'Previous pair is not an installed baseline'
+    assert joint_transition(prior['pair'])[0] == baseline
+    verify_backups(prior_folder, prior['backups'])
+    assert prior['efi']['partitionUuid'] == efi['partitionUuid'], 'EFI partition differs from prior paired baseline'
+    assert prior['efi']['configSha256'] == efi['configSha256'], 'OpenCore configuration differs from prior baseline'
+    assert prior['amdUuid'] == efi['uuid'], 'Loaded/inspected AMD UUID differs from prior pair'
+    assert bundle_files(bundle) == prior['candidateAmdFiles'], 'EFI AMD files differ from prior installed pair'
+    info = plistlib.loads((bundle / 'Contents/Info.plist').read_bytes())
+    assert info['CFBundleVersion'] == '1.0.1' and info['JointOutputBuild'] == prior['pair']['pair']
+
+
 def install(build, package, inspection):
     assert not package.exists(), 'Preserve existing paired package'
     joint = read(build / 'joint-build-state.json'); pair = joint['pair']
-    assert pair == read(ROOT / 'joint-build.json') and pair['nvidiaVersion'] == '0.1.11' and pair['nootedredVersion'] == '1.0.1'
+    target, baseline, amd_baseline = joint_transition(pair)
+    assert pair == read(ROOT / 'joint-build.json')
     assert sha(ROOT / 'joint-build.json') == joint['jointManifestSha256']
     assert sha(build / 'nvidia/build-state.json') == joint['nvidiaBuildStateSha256']
     assert sha(build / 'nootedred/build-state.json') == joint['nootedredBuildStateSha256']
@@ -256,9 +285,15 @@ def install(build, package, inspection):
         expected_amd = {str(Path(name).relative_to('NootedRed.kext')): digest for name, digest in amd['sha256'].items()}
         assert bundle_files(staged_amd) == expected_amd, 'AMD candidate changed while staging'
         loaded = run(['/usr/bin/kmutil', 'showloaded', '--list-only'])
-        assert efi['uuid'] in loaded and '(0.9.0)' in next(s for s in loaded.splitlines() if 'org.ChefKiss.NootedRed ' in s)
-        prior = read(BASE / 'updates/0.1.10/post-install-verification.json')
-        assert prior['result'] == 'passed' and sha(KC) == prior['kcSha256']
+        assert efi['version'] == amd_baseline
+        assert re.search(r'org\.ChefKiss\.NootedRed \(' + re.escape(amd_baseline) + r'\) ' + re.escape(efi['uuid']), loaded), 'Loaded AMD baseline differs'
+        verify_prior_joint(target, baseline, efi, bundle)
+        prior = read(BASE / 'updates' / baseline / 'post-install-verification.json')
+        assert prior['result'] == 'passed' and prior['diskVersion'] == baseline and sha(KC) == prior['kcSha256']
+        for ident in ('local.nvdisplay.core', 'local.nvdisplay.output'):
+            expected = prior['expected'][ident]
+            assert expected['version'] == baseline
+            assert re.search(re.escape(ident) + r' \(' + re.escape(baseline) + r'\) ' + re.escape(expected['uuid']), loaded), 'Restart into the verified native baseline first'
         for domain, names, base in [('nv', sorted(NV_FILES), Path('/')), ('efi', sorted(EFI_FILES), mount)]:
             for relative in names:
                 path = base / relative; regular(path)
@@ -274,7 +309,7 @@ def install(build, package, inspection):
         atomic(folder / 'config.sha256', (efi['configSha256'] + '\n').encode(), 0o600)
         atomic(folder / 'recover-joint.sh', recovery_script().encode(), 0o700)
         save(folder / 'backup-record.json', record)
-        state = dict(status='backups_verified', pair=pair, efi=efi, backups=record,
+        state = dict(status='backups_verified', pair=pair, baselineVersion=baseline, efi=efi, backups=record,
                      candidateAmdFiles=expected_amd, amdUuid=amd['uuid'])
         save(folder / 'state.json', state)
         run(['/bin/sh', folder / 'recover-joint.sh', '--volume', '/', '--efi', mount, '--check'])
@@ -282,8 +317,8 @@ def install(build, package, inspection):
         # The child may commit files and then fail its final verification. Treat
         # entry into that phase as potentially mutating, not only a zero exit.
         native_done = True
-        output = run(['/usr/bin/python3', '-B', ROOT / 'tools/deploy-native-update.py', '--target-version', '0.1.11',
-                      '--baseline-version', '0.1.10', '--build', build / 'nvidia', '--package', package / 'native'])
+        output = run(['/usr/bin/python3', '-B', ROOT / 'tools/deploy-native-update.py', '--target-version', target,
+                      '--baseline-version', baseline, '--build', build / 'nvidia', '--package', package / 'native'])
         atomic(folder / 'native-install.log', output.encode(), 0o600)
         efi_changed = True
         for relative in sorted(state['candidateAmdFiles'], key=lambda p: p.endswith('Info.plist')):
@@ -294,7 +329,7 @@ def install(build, package, inspection):
         assert sha(mount / 'EFI/OC/config.plist') == efi['configSha256']
         verify_backups(folder, record)
         state.update(status='installed_restart_required', hardwareVerified=False, noHotLoadOrRebootPerformed=True,
-                     nativeReport=read(BASE / 'updates/0.1.11/post-install-verification.json'))
+                     nativeReport=read(BASE / 'updates' / target / 'post-install-verification.json'))
         assert state['nativeReport']['result'] == 'passed'
         save(folder / 'state.json', state)
         package.mkdir(parents=True, exist_ok=True)
@@ -315,7 +350,7 @@ def install(build, package, inspection):
 
 def operate(state_path, action):
     regular(state_path); folder = state_path.parent
-    state = read(state_path); verify_backups(folder, state['backups'])
+    state = read(state_path); target, _, _ = joint_transition(state['pair']); verify_backups(folder, state['backups'])
     device, mount = mounted(state['efi'], writable=action == 'restore')
     try:
         if action == 'restore':
@@ -326,7 +361,7 @@ def operate(state_path, action):
             assert bundle_files(mount / 'EFI/OC/Kexts/NootedRed.kext') == state['candidateAmdFiles']
             loaded = run(['/usr/bin/kmutil', 'showloaded', '--list-only'])
             assert re.search(r'org\.ChefKiss\.NootedRed \(' + re.escape(state['pair']['nootedredVersion']) + r'\) ' + state['amdUuid'], loaded), 'Restart into the matched AMD build first'
-            subprocess.run(['/usr/bin/python3', '-B', BASE / 'updates/0.1.11/staged/update-native.py', '--capture'], check=True)
+            subprocess.run(['/usr/bin/python3', '-B', BASE / 'updates' / target / 'staged/update-native.py', '--capture'], check=True)
     finally:
         run(['/usr/sbin/diskutil', 'unmount', device])
 

@@ -59,7 +59,7 @@ def main():
     contract_helper.contract_versions(dict(targetVersion=TARGET_VERSION,baselineVersion=BASELINE_VERSION))
     for path in (PACKAGE, UPDATE, BUILD / 'root-preflight.log', BUILD / ('deploy-'+TARGET_VERSION+'.log')):
         assert not path.exists() and not path.is_symlink(), 'Inspect existing attempt: ' + str(path)
-    if BASELINE_VERSION in ('0.1.2','0.1.3','0.1.4','0.1.5','0.1.6','0.1.7','0.1.8','0.1.9','0.1.10'):
+    if BASELINE_VERSION in ('0.1.2','0.1.3','0.1.4','0.1.5','0.1.6','0.1.7','0.1.8','0.1.9','0.1.10','0.1.11'):
         prior=BASE/'updates'/BASELINE_VERSION
         prior_updater=load(prior/'staged/update-native.py','prior_native_update')
         prior_updater.package(prior/'staged')

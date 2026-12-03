@@ -20,6 +20,14 @@ void NvdOutputEngine::note(unsigned kind, uint64_t frame, uint64_t a, uint64_t b
     nvd_log_write(log, r);
 }
 
+void NvdOutputEngine::recordQueueDrops(const NvdQueueProbe &before,uint64_t replacement,unsigned phase) {
+    uint64_t ids[SNAPSHOT_SLOTS]={};unsigned count=nvd_queue_removed(before,snapshots,ids);
+    // Only identities actually removed AND counted by the original ring qualify.
+    bool consistent=snapshots.dropped>=before.dropped && snapshots.dropped-before.dropped==count;
+    if(!consistent) { note(NVD_QUEUE_COALESCED,replacement,0,before.reader,0,phase);return; }
+    for(unsigned i=0;i<count;++i)note(NVD_QUEUE_COALESCED,replacement,ids[i],before.reader,0,phase|NVD_PIPELINE_AVAILABLE);
+}
+
 bool NvdOutputEngine::configure(const NvdRMInterface *api, NvKmsKapiFunctionsTable *table, NvKmsKapiDevice *dev,
         unsigned outputHead, NvKmsKapiDisplay dpy, const NvKmsKapiDisplayMode *timing, unsigned row,
         uint64_t epoch, NvdLogRing *journal) {
@@ -134,9 +142,11 @@ bool NvdOutputEngine::capture(const void *source, uint64_t length,uint64_t sourc
     if (!source || length != bytes || !lock || !wake) return false;
     SnapshotTicket ticket = {};
     IOLockLock(lock);
+    NvdQueueProbe queueBefore=nvd_queue_probe(snapshots);
     uint64_t droppedBefore=snapshots.dropped;
     bool accepted = !closing && !faulted && !capturing && snapshot_begin(&snapshots, &ticket);
     if(snapshots.dropped!=droppedBefore)note(NVD_COALESCED,ticket.sequence,snapshots.dropped-droppedBefore);
+    if(snapshots.dropped!=droppedBefore)recordQueueDrops(queueBefore,ticket.sequence,NVD_PIPELINE_BEGIN_DROP);
     if (accepted) capturing = true;
     IOLockUnlock(lock);
     if (!accepted) return false;
@@ -145,9 +155,12 @@ bool NvdOutputEngine::capture(const void *source, uint64_t length,uint64_t sourc
     bcopy(source, sources[ticket.slot].memory->getBytesNoCopy(), (size_t)bytes);
     note(NVD_SNAPSHOT_END, ticket.sequence);
     IOLockLock(lock);
+    queueBefore=nvd_queue_probe(snapshots);
     droppedBefore=snapshots.dropped;
     bool published = snapshot_publish(&snapshots, ticket);
     if(snapshots.dropped!=droppedBefore)note(NVD_COALESCED,ticket.sequence,snapshots.dropped-droppedBefore);
+    if(snapshots.dropped!=droppedBefore)recordQueueDrops(queueBefore,ticket.sequence,NVD_PIPELINE_PUBLISH_DROP);
+    if(published)note(NVD_QUEUE_PUBLISH,ticket.sequence,queueBefore.reader,0,0,NVD_PIPELINE_AVAILABLE);
     if (published) note(NVD_PUBLISH, ticket.sequence);
     if (published) wake->interruptOccurred(nullptr, nullptr, 0);
     capturing = false;
@@ -338,6 +351,7 @@ void NvdOutputEngine::step() {
         if (!active) return;
         frameStarted=mach_absolute_time();frameDmaPolls=frameFlipQueries=frameRmNs=frameKmsNs=frameMaxCallNs=0;
         frameDiagnosticOpen=true;frameDmaObserved=frameClockInvalid=false;
+        priorFlipWaitAt=0;priorFlipWaited=false;
         note(NVD_WORKER_WAKE, sourceTicket.sequence); note(NVD_DMA_SUBMIT, sourceTicket.sequence, bytes);
         uint64_t callStart=mach_absolute_time();NV_STATUS status=rm.submit(targets[target].copies[sourceTicket.slot]);
         uint64_t callEnd=mach_absolute_time();
@@ -360,6 +374,10 @@ void NvdOutputEngine::step() {
             if (wall > 100000000ull) { fault(kIOReturnTimeout); return; }
             schedulePoll(100,NVD_POLL_DMA); return;
         }
+        uint64_t observedAt=mach_absolute_time(),observedNs=0;
+        if(observedAt>=frameStarted)absolutetime_to_nanoseconds(observedAt-frameStarted,&observedNs);
+        if(log && __atomic_load_n(&log->enabled,__ATOMIC_ACQUIRE) && observedNs>=7000000ull)
+            nvd_slow_link_publish(slowLinkMailbox,{observedAt,sourceTicket.sequence,session});
         note(NVD_DMA_FENCE, sourceTicket.sequence, ns); // Host observation only: no invented GPU timestamp.
         IOLockLock(lock); bool valid = nvd_target_completed(&targetSet, targetTicket); IOLockUnlock(lock);
         if (!valid) { fault(kIOReturnNotPermitted); return; }
@@ -372,10 +390,20 @@ void NvdOutputEngine::step() {
     recordCall(NVD_CALL_FLIP_QUERY,queryStart,queryEnd,(int)queried,queried,queried?(pending?NVD_CALL_PENDING:NVD_CALL_TERMINAL):0);
     if (!queried) { fault(kIOReturnIOError); return; }
     if (pending) {
+        if(!priorFlipWaited) {
+            priorFlipWaited=true;priorFlipWaitAt=queryEnd;
+            note(NVD_PRIOR_FLIP_PENDING,sourceTicket.sequence,lastAcceptedFrame,0,0,
+                NVD_PIPELINE_AVAILABLE|(lastAcceptedFrame?NVD_PIPELINE_PRIOR_KNOWN:0));
+        }
         uint64_t wall = 0; absolutetime_to_nanoseconds(mach_absolute_time() - waitingSince, &wall);
         if (wall > 100000000ull) { fault(kIOReturnTimeout); return; }
         schedulePoll(250,NVD_POLL_FLIP); return;
     }
+    uint64_t priorWaitNs=0;bool priorClockValid=!priorFlipWaited || queryEnd>=priorFlipWaitAt;
+    if(priorFlipWaited && priorClockValid)absolutetime_to_nanoseconds(queryEnd-priorFlipWaitAt,&priorWaitNs);
+    note(NVD_PRIOR_FLIP_WAIT,sourceTicket.sequence,priorWaitNs,lastAcceptedFrame,0,
+        NVD_PIPELINE_AVAILABLE|(priorClockValid?0:NVD_PIPELINE_CLOCK_INVALID)|
+        (priorFlipWaited?NVD_PIPELINE_WAITED:0)|(lastAcceptedFrame?NVD_PIPELINE_PRIOR_KNOWN:0));
     IOLockLock(lock); stopped = closing;
     bool valid = nvd_target_prior_latched(&targetSet) && nvd_target_matches(&targetSet, targetTicket);
     IOLockUnlock(lock);
@@ -388,6 +416,7 @@ void NvdOutputEngine::step() {
         IOLockLock(lock); valid = nvd_target_accepted(&targetSet, targetTicket); IOLockUnlock(lock);
         if (!valid) { fault(kIOReturnNotPermitted); return; }
         note(NVD_FLIP_SUBMIT, sourceTicket.sequence);
+        lastAcceptedFrame=sourceTicket.sequence;
         __atomic_fetch_add(&submittedFrames,1,__ATOMIC_RELEASE);
     }
     IOLockLock(lock);
@@ -410,6 +439,9 @@ IOReturn NvdOutputEngine::gammaAction(OSObject *owner, void *color, void *boot, 
     IOLockLock(me->lock); bool closed = me->closing || me->faulted; IOLockUnlock(me->lock);
     if (closed) return kIOReturnNotReady;
     NvKmsKapiSurface *surface = me->targetSet.front == NVD_NO_TARGET ? (NvKmsKapiSurface *)boot : me->targets[me->targetSet.front].surface;
+    // A control/Gamma commit may become the actual prior primary flip. Do not
+    // attribute its notifier to the last desktop frame merely by proximity.
+    me->lastAcceptedFrame=0;
     IOReturn result = gamma->update(me->display, me->mode, surface);
     if (gamma->lease.uncertain) me->fault((int)result);
     return result;

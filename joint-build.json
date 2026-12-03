@@ -1,7 +1,7 @@
 {
-  "pair": "joint-0.1.11-nr1.0.1",
-  "nvidiaVersion": "0.1.11",
+  "pair": "joint-0.1.12-nr1.0.1",
+  "nvidiaVersion": "0.1.12",
   "nootedredVersion": "1.0.1",
   "nootedredUpstreamCommit": "0597cb388e0e9673be42f691d6b0aa88565f2af2",
-  "note": "Source integration baseline; runtime performance improvements require same-load hardware validation."
+  "note": "Pipeline diagnostic candidate only; no runtime performance policy change or hardware acceptance."
 }

@@ -257,8 +257,8 @@ bool NvdFramebuffer::applyBoot(unsigned index) {
 IOReturn NvdFramebuffer::enableController() { return device && bootSurface && modeCount && !quarantine?kIOReturnSuccess:kIOReturnNotReady; }
 IOReturn NvdFramebuffer::setDisplayMode(IODisplayModeID mode,IOIndex depth) {
     if(mode<=0 || (unsigned)mode>modeCount || depth)return kIOReturnUnsupportedMode;
-    IORecursiveLockLock(gate);bool ok=powered && connected && !quarantine &&
-        (((unsigned)mode-1==current && engine) || applyBoot((unsigned)mode-1));IORecursiveLockUnlock(gate);return ok?kIOReturnSuccess:kIOReturnError;
+    uint32_t gatePrior=lockGate(NVD_GATE_MODE);bool ok=powered && connected && !quarantine &&
+        (((unsigned)mode-1==current && engine) || applyBoot((unsigned)mode-1));unlockGate(gatePrior);return ok?kIOReturnSuccess:kIOReturnError;
 }
 IOReturn NvdFramebuffer::getDisplayModes(IODisplayModeID *out) { if(!out)return kIOReturnBadArgument;for(unsigned i=0;i<modeCount;++i)out[i]=(IODisplayModeID)(i+1);return kIOReturnSuccess; }
 IOReturn NvdFramebuffer::getCurrentDisplayMode(IODisplayModeID *mode,IOIndex *depth) { if(mode)*mode=(IODisplayModeID)(current+1);if(depth)*depth=0;return modeCount?kIOReturnSuccess:kIOReturnNotReady; }
@@ -274,13 +274,14 @@ IOReturn NvdFramebuffer::setApertureEnable(IOPixelAperture aperture,IOOptionBits
     return aperture==kIOFBSystemAperture && bootMap && bootPhysical?kIOReturnSuccess:kIOReturnUnsupported;
 }
 bool NvdFramebuffer::copyLinkTiming(uint32_t *out,unsigned count) {
-    if(!out || count!=NVK5_TIMING_WORDS || !gate || !IORecursiveLockTryLock(gate))return false;
+    uint32_t gatePrior=0;
+    if(!out || count!=NVK5_TIMING_WORDS || !gate || !tryGate(NVD_GATE_TIMING,gatePrior))return false;
     bool valid=!__atomic_load_n(&stopping,__ATOMIC_ACQUIRE) && connected && powered && !quarantine && bootSurface && current<modeCount;
     if(valid) { const auto &t=modes[current].timings;
         uint32_t words[NVK5_TIMING_WORDS]={NVK5_TIMING_TAG,t.pixelClockHz,t.hVisible,t.hSyncStart,t.hSyncEnd,t.hTotal,
             t.vVisible,t.vSyncStart,t.vSyncEnd,t.vTotal,t.refreshRate,(uint32_t)t.flags.hSyncPos,(uint32_t)t.flags.vSyncPos};
         bcopy(words,out,sizeof(words)); }
-    IORecursiveLockUnlock(gate);return valid;
+    unlockGate(gatePrior);return valid;
 }
 IOReturn NvdFramebuffer::getInformationForDisplayMode(IODisplayModeID id,IODisplayModeInformation *out) {
     if(!out || id<=0 || (unsigned)id>modeCount)return kIOReturnUnsupportedMode;const auto &t=modes[(unsigned)id-1].timings;bzero(out,sizeof(*out));
@@ -306,7 +307,8 @@ IOReturn NvdFramebuffer::getPixelInformation(IODisplayModeID id,IOIndex depth,IO
 }
 IODeviceMemory *NvdFramebuffer::getApertureRange(IOPixelAperture aperture) { return aperture==kIOFBSystemAperture && bootPhysical ? IODeviceMemory::withRange(bootPhysical,bootBytes):nullptr; }
 bool nvd_framebuffer_acquire(NvdFramebuffer *f,NvdFramebufferBacking &out) {
-    out={};if(!f || !f->gate || !IORecursiveLockTryLock(f->gate))return false;
+    out={};uint32_t gatePrior=0;
+    if(!f || !f->gate || !f->tryGate(NVD_GATE_BACKING_ACQUIRE,gatePrior))return false;
     bool ok=!__atomic_load_n(&f->stopping,__ATOMIC_ACQUIRE) && f->powered && f->connected && !f->quarantine &&
         f->device && f->bootMemory && f->bootSurface && f->bootMap && f->bootGeneration &&
         f->current<f->modeCount && f->bootLeases!=UINT32_MAX;
@@ -317,23 +319,24 @@ bool nvd_framebuffer_acquire(NvdFramebuffer *f,NvdFramebufferBacking &out) {
         ok=nvd_framebuffer_backing_geometry(s) && d->getLength()==s.length;
         if(ok) { ++f->bootLeases;f->retain();out=s; }else d->release();
     }else ok=false;
-    IORecursiveLockUnlock(f->gate);return ok;
+    f->unlockGate(gatePrior);return ok;
 }
 bool nvd_framebuffer_valid(NvdFramebuffer *f,const NvdFramebufferBacking &s) {
-    if(!f || !f->gate || !IORecursiveLockTryLock(f->gate))return false;
+    uint32_t gatePrior=0;
+    if(!f || !f->gate || !f->tryGate(NVD_GATE_BACKING_VALID,gatePrior))return false;
     bool ok=nvd_framebuffer_backing_geometry(s) && f->bootLeases &&
         !__atomic_load_n(&f->stopping,__ATOMIC_ACQUIRE) && !f->quarantine && f->powered && f->connected &&
         s.allocation==(uintptr_t)f->bootMemory && s.physical==f->bootPhysical && s.length==f->bootBytes &&
         s.generation==f->bootGeneration && f->bootSurface && f->current<f->modeCount &&
         s.width==f->modes[f->current].timings.hVisible && s.height==f->modes[f->current].timings.vVisible && s.pitch==f->rowBytes(f->current);
-    IORecursiveLockUnlock(f->gate);return ok;
+    f->unlockGate(gatePrior);return ok;
 }
 void nvd_framebuffer_release(NvdFramebuffer *f,const NvdFramebufferBacking &s) {
     if(!f || !f->gate)return;
-    IORecursiveLockLock(f->gate);
+    uint32_t gatePrior=f->lockGate(NVD_GATE_BACKING_RELEASE);
     bool ok=f->bootLeases && s.allocation==(uintptr_t)f->bootMemory && s.physical==f->bootPhysical && s.length==f->bootBytes;
     if(ok)--f->bootLeases;else f->quarantineDevice();
-    IORecursiveLockUnlock(f->gate);
+    f->unlockGate(gatePrior);
     if(ok) { ((IOMemoryDescriptor *)s.descriptor)->release();f->release(); }
     else IOLog("NVDisplayOnly: framebuffer lease identity mismatch; retaining allocation until reboot\n");
 }
@@ -341,7 +344,7 @@ IOReturn NvdFramebuffer::getAttribute(IOSelect selector,uintptr_t *value) {
     if(selector==kIOFBRedGammaScaleAttribute || selector==kIOFBGreenGammaScaleAttribute || selector==kIOFBBlueGammaScaleAttribute) {
         if(!value || !gate)return kIOReturnBadArgument;
         unsigned c=selector==kIOFBRedGammaScaleAttribute?0:selector==kIOFBGreenGammaScaleAttribute?1:2;
-        IORecursiveLockLock(gate);*value=gammaScale[c];IORecursiveLockUnlock(gate);return kIOReturnSuccess;
+        uint32_t gatePrior=lockGate(NVD_GATE_GAMMA_GET);*value=gammaScale[c];unlockGate(gatePrior);return kIOReturnSuccess;
     }
     if(selector==kIOWindowServerActiveAttribute) {
         if(!value)return kIOReturnBadArgument;
@@ -354,14 +357,14 @@ IOReturn NvdFramebuffer::setAttribute(IOSelect selector,uintptr_t value) {
     if(selector==kIOFBRedGammaScaleAttribute || selector==kIOFBGreenGammaScaleAttribute || selector==kIOFBBlueGammaScaleAttribute) {
         if(!gate || value>UINT32_MAX)return kIOReturnBadArgument;
         unsigned c=selector==kIOFBRedGammaScaleAttribute?0:selector==kIOFBGreenGammaScaleAttribute?1:2;
-        IORecursiveLockLock(gate);gammaScale[c]=value;
+        uint32_t gatePrior=lockGate(NVD_GATE_GAMMA_SET);gammaScale[c]=value;
         NvdLogRecord r={};r.tick=mach_absolute_time();r.kind=NVD_GAMMA_SCALE;r.head=head;r.value0=c;r.value1=value;nvd_log_write(&events,r);
-        IORecursiveLockUnlock(gate);return kIOReturnSuccess; // Remember, don't multiply already-scaled tables.
+        unlockGate(gatePrior);return kIOReturnSuccess; // Remember, don't multiply already-scaled tables.
     }
     if(selector!=kIOWindowServerActiveAttribute)return IOFramebuffer::setAttribute(selector,value);
     int action=nvd_wsaa_action(value);IOReturn result=kIOReturnBadArgument;
     if(action!=NVD_WSAA_INVALID && gate) {
-        IORecursiveLockLock(gate);
+        uint32_t gatePrior=lockGate(NVD_GATE_WSAA);
         bool ready=!__atomic_load_n(&stopping,__ATOMIC_ACQUIRE) && !quarantine;
         if(ready) {
             if(action==NVD_WSAA_GPU)ready=powered && connected && topology &&
@@ -372,7 +375,7 @@ IOReturn NvdFramebuffer::setAttribute(IOSelect selector,uintptr_t value) {
         if(nvd_wsaa_ack(&accepted,value,ready)) {
             __atomic_store_n(&windowServerState,accepted,__ATOMIC_RELEASE);result=kIOReturnSuccess;
         } else result=kIOReturnNotReady;
-        IORecursiveLockUnlock(gate);
+        unlockGate(gatePrior);
     }
     // Called for access-state transitions, not on the frame producer hot path.
     IOLog("NVDisplayOnly: WindowServer access request %#lx -> %#x; accepted %#x\n",(unsigned long)value,result,__atomic_load_n(&windowServerState,__ATOMIC_ACQUIRE));
@@ -383,7 +386,7 @@ IOReturn NvdFramebuffer::setGammaTable(UInt32 channels,UInt32 count,UInt32 width
 }
 IOReturn NvdFramebuffer::setGammaTable(UInt32 channels,UInt32 count,UInt32 width,void *data,bool sync) {
     if(!gate)return kIOReturnNotReady;
-    IORecursiveLockLock(gate);IOReturn result=kIOReturnNotReady;
+    uint32_t gatePrior=lockGate(NVD_GATE_GAMMA_TRANSACTION);IOReturn result=kIOReturnNotReady;
     if(gamma && device && !quarantine && !__atomic_load_n(&stopping,__ATOMIC_ACQUIRE)) {
         result=gamma->save(channels,count,width,data,sync,!powered);
         if(result==kIOReturnSuccess && powered) {
@@ -395,7 +398,7 @@ IOReturn NvdFramebuffer::setGammaTable(UInt32 channels,UInt32 count,UInt32 width
             IOLog("NVDisplayOnly: gamma request %llu: %u channels x %u entries x %u bits -> %#x; saved %llu, completed %llu, deferred %u, uncertain %u\n",
                 gamma->requests,channels,count,width,result,gamma->desiredGeneration,gamma->lease.completedGeneration,!powered,gamma->lease.uncertain);
     }
-    IORecursiveLockUnlock(gate);return result;
+    unlockGate(gatePrior);return result;
 }
 class IOAccelDisplayPipeGammaTable2 : public OSObject {
 public:
@@ -521,7 +524,8 @@ void NvdFramebuffer::event(const NvKmsKapiEvent *event) { if(!event || !event->p
 void NvdFramebuffer::service(OSObject *owner,IOTimerEventSource *timer) {
     auto *me=(NvdFramebuffer *)owner;if(__atomic_load_n(&me->stopping,__ATOMIC_ACQUIRE))return;
     me->sampleDeviceLink(); // No framebuffer capture gate held across the PCI config read.
-    if(IORecursiveLockTryLock(me->gate)) {
+    uint32_t gatePrior=0;
+    if(me->tryGate(NVD_GATE_SERVICE,gatePrior)) {
         uint64_t frames=me->engine?me->engine->acceptedFrames():0;
         uint64_t transactions=__atomic_load_n(&me->displayTransactions,__ATOMIC_RELAXED);
         uint64_t now=mach_absolute_time(),elapsed=0;
@@ -529,7 +533,13 @@ void NvdFramebuffer::service(OSObject *owner,IOTimerEventSource *timer) {
         if(me->engine && (!me->publishedWorkerTick || elapsed>=1000000000ull)) {
             me->engine->publishScheduling(me);me->publishBoundaries();me->publishedWorkerTick=now;
         }
-        IORecursiveLockUnlock(me->gate);
+        // Copy only under the real framebuffer gate: engine may be replaced.
+        NvdSlowLinkRequest slow={};
+        if(me->engine && __atomic_load_n(&me->events.enabled,__ATOMIC_ACQUIRE) && me->engine->copySlowLinkRequest(slow) &&
+            (slow.frame!=me->seenSlowFrame || slow.session!=me->seenSlowSession)) {
+            me->pendingLinkRequest=slow;me->seenSlowFrame=slow.frame;me->seenSlowSession=slow.session;
+        }
+        me->unlockGate(gatePrior);
         if(transactions!=me->publishedTransactions) {
             if(transactions && (!me->publishedTransactions || me->publishedTransactions==UINT64_MAX))IOLog("NVDisplayOnly: first desktop transaction reached native framebuffer\n");
             me->setProperty("NVDTransactions",transactions,64);me->publishedTransactions=transactions;
@@ -548,12 +558,31 @@ void NvdFramebuffer::service(OSObject *owner,IOTimerEventSource *timer) {
     timer->setTimeoutMS(100);
 }
 
+void NvdFramebuffer::recordPipeline(unsigned kind,uint64_t operation,uint64_t tick,uint64_t a,uint64_t b,int result,unsigned flags) {
+    NvdLogRecord r={};r.tick=tick;r.session=boundarySession;r.head=head;r.frame=operation;
+    r.kind=kind;r.value0=a;r.value1=b;r.result=result;r.flags=flags;nvd_log_write(&events,r);
+}
+uint32_t NvdFramebuffer::lockGate(unsigned path) {
+    IORecursiveLockLock(gate);return nvd_gate_enter(&gatePath,path);
+}
+bool NvdFramebuffer::tryGate(unsigned path,uint32_t &prior) {
+    if(!IORecursiveLockTryLock(gate))return false;
+    prior=nvd_gate_enter(&gatePath,path);return true;
+}
+void NvdFramebuffer::unlockGate(uint32_t prior) {
+    nvd_gate_leave(&gatePath,prior);IORecursiveLockUnlock(gate);
+}
 void NvdFramebuffer::sampleDeviceLink() {
-    uint64_t start=mach_absolute_time(),elapsed=0;
-    if(linkSampleAt && start>=linkSampleAt) {
-        absolutetime_to_nanoseconds(start-linkSampleAt,&elapsed);if(elapsed<1000000000ull)return;
+    uint64_t start=mach_absolute_time(),elapsed=0,requestAge=0;
+    bool requested=pendingLinkRequest.frame && __atomic_load_n(&events.enabled,__ATOMIC_ACQUIRE);
+    if(requested) {
+        if(start<pendingLinkRequest.tick)requested=false;
+        else { absolutetime_to_nanoseconds(start-pendingLinkRequest.tick,&requestAge);requested=requestAge<=1000000000ull; }
     }
-    linkSampleAt=start;uint32_t raw=0;
+    if(!requested)pendingLinkRequest={};
+    if(linkHasSample && start>=linkSampleAt)absolutetime_to_nanoseconds(start-linkSampleAt,&elapsed);
+    if(!nvd_link_sample_due(linkHasSample,start,linkSampleAt,elapsed,requested))return;
+    linkSampleAt=start;linkHasSample=true;uint32_t raw=0;
     uint32_t result=ceApi.readLink?ceApi.readLink(ceApi.deviceContext,&raw):(uint32_t)NVD_LINK_NO_INTERFACE;
     uint64_t end=mach_absolute_time(),ns=0;bool valid=end>=start;
     if(valid)absolutetime_to_nanoseconds(end-start,&ns);
@@ -563,6 +592,14 @@ void NvdFramebuffer::sampleDeviceLink() {
     r.value0=linkRaw;r.value1=ns;r.result=(int)result;
     r.flags=(result==NVD_LINK_OK?NVD_BOUNDARY_AVAILABLE:0)|(valid?0:NVD_BOUNDARY_CLOCK_INVALID);
     nvd_log_write(&events,r);
+    if(requested) {
+        bool ageValid=end>=pendingLinkRequest.tick;
+        if(ageValid)absolutetime_to_nanoseconds(end-pendingLinkRequest.tick,&requestAge);
+        r.session=pendingLinkRequest.session;r.frame=pendingLinkRequest.frame;r.kind=NVD_LINK_SAMPLE_CONTEXT;
+        r.value0=boundarySession;r.value1=ageValid?requestAge:0;
+        if(!ageValid)r.flags|=NVD_PIPELINE_CLOCK_INVALID;
+        nvd_log_write(&events,r);pendingLinkRequest={};
+    }
 }
 void NvdFramebuffer::recordSource(unsigned kind,uint64_t operation,uint64_t start,uint64_t end,int result) {
     uint64_t ns=0;bool valid=end>=start;if(valid)absolutetime_to_nanoseconds(end-start,&ns);
@@ -598,9 +635,10 @@ void NvdFramebuffer::publishBoundaries() {
         __atomic_load_n(&vblTiming.invalidClocks,__ATOMIC_RELAXED)};
     for(unsigned i=0;i<11;++i)if(values[i]!=publishedVbl[i] && setProperty(keys[i],values[i],64))publishedVbl[i]=values[i];
 }
-bool NvdFramebuffer::capture(IOSurface *surface,const NvdHostSource &preparedSource) {
+bool NvdFramebuffer::capture(IOSurface *surface,const NvdHostSource &preparedSource,uint64_t transactionOperation) {
     uint64_t captureStart=mach_absolute_time();
     uint64_t op=nvd_boot_enter(NVD_B_CAPTURE,0,preparedSource.id,preparedSource.width,preparedSource.height);
+    if(transactionOperation)recordPipeline(NVD_TRANSACTION_SOURCE,transactionOperation,captureStart,op,0);
     auto finish=[&](bool ok,NvdBootReason reason,uint64_t a=0,uint64_t b=0) {
         recordSource(NVD_SOURCE_CAPTURE,op,captureStart,mach_absolute_time(),ok?0:(int)reason);
         nvd_boot_record(op,NVD_B_CAPTURE,true,NVD_D_BOOL,ok,reason,0,preparedSource.id,a,b);return ok;
@@ -625,7 +663,13 @@ bool NvdFramebuffer::capture(IOSurface *surface,const NvdHostSource &preparedSou
     if(!nvd_host_source_valid(&actual) || !nvd_host_source_same(&actual,&preparedSource)) {
         unlock();return finish(false,NVD_R_IDENTITY,actual.id,actual.pitch);
     }
-    if(!IORecursiveLockTryLock(gate)) { unlock();return finish(false,NVD_R_GATE_BUSY); }bool ok=false;
+    uint32_t gatePrior=0;
+    if(!tryGate(NVD_GATE_CAPTURE,gatePrior)) {
+        uint32_t observed=__atomic_load_n(&gatePath,__ATOMIC_ACQUIRE);
+        recordPipeline(NVD_CAPTURE_GATE_BUSY,op,mach_absolute_time(),observed,0,NVD_R_GATE_BUSY,
+            observed?NVD_PIPELINE_AVAILABLE:0);
+        unlock();return finish(false,NVD_R_GATE_BUSY);
+    }bool ok=false;
     NvdBootReason reason=NVD_R_OUTPUT_STATE;
     const auto &timing=modes[current].timings;uint64_t bytes=(uint64_t)rowBytes(current)*timing.vVisible;
     if(!__atomic_load_n(&stopping,__ATOMIC_ACQUIRE) && powered && connected && !quarantine && engine && surface->getWidth()==timing.hVisible &&
@@ -650,17 +694,17 @@ bool NvdFramebuffer::capture(IOSurface *surface,const NvdHostSource &preparedSou
             else reason=NVD_R_MAP_LENGTH;
         }
     } else if(!__atomic_load_n(&stopping,__ATOMIC_ACQUIRE) && powered && connected && !quarantine && engine)reason=NVD_R_MODE;
-    IORecursiveLockUnlock(gate);
+    unlockGate(gatePrior);
     IOReturn unlockResult=unlock();
     return finish(unlockResult==kIOReturnSuccess && ok,unlockResult==kIOReturnSuccess?reason:NVD_R_SURFACE_UNLOCK,bytes,actual.pitch);
 }
 void NvdFramebuffer::dropSourceMaps() { for(auto &source:sourceMaps) { if(source.map)source.map->release();if(source.memory) { source.memory->complete(kIODirectionOut);source.memory->release(); }source={}; } }
 IOReturn NvdFramebuffer::callPlatformFunction(const OSSymbol *name,bool wait,void *a,void *b,void *c,void *d) {
     if(name && name->isEqualTo("NVRMGpuPower")) {
-        IORecursiveLockLock(gate);powered=(uintptr_t)a==1;bool ok=true;
+        uint32_t gatePrior=lockGate(NVD_GATE_POWER);powered=(uintptr_t)a==1;bool ok=true;
         if(!powered) { note(NVD_SLEEP);ok=stopEngine();dropSourceMaps(); }
         else { note(NVD_WAKE);ok=applyBoot(current); }
-        IORecursiveLockUnlock(gate);return ok?kIOReturnSuccess:kIOReturnBusy;
+        unlockGate(gatePrior);return ok?kIOReturnSuccess:kIOReturnBusy;
     }
     return IOFramebuffer::callPlatformFunction(name,wait,a,b,c,d);
 }
@@ -681,7 +725,7 @@ void NvdFramebuffer::stop(IOService *provider) {
         IOSimpleLockUnlockEnableInterrupt(callbackLock,flags);if(!active)break;if(i==999) { quarantineDevice();return; }IOSleep(1); }
     if(vblDelivery) { vblDelivery->disable();getWorkLoop()->removeEventSource(vblDelivery);OSSafeReleaseNULL(vblDelivery); }
     if(device)kms->declareEventInterest(device,0);
-    IORecursiveLockLock(gate);bool safe=stopEngine();dropSourceMaps();IORecursiveLockUnlock(gate);
+    uint32_t gatePrior=lockGate(NVD_GATE_STOP);bool safe=stopEngine();dropSourceMaps();unlockGate(gatePrior);
     unregisterInterrupt(&vbl);unregisterInterrupt(&connect);
     if(!safe || bootSurface || bootLeases)quarantineDevice(); // Active console scanout / retained lease is never freed during stop.
     IOFramebuffer::stop(provider);

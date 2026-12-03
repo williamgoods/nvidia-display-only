@@ -45,7 +45,7 @@ def package(build,out,target_version='0.1.2',baseline_version='0.1.1'):
     for name in ('NVDCore','NVDisplayOnly'):shutil.copytree(build/(name+'.kext'),out/(name+'.kext'))
     for name in ('collect-native-log','build-state.json'):shutil.copyfile(build/name,out/name)
     for name in ('update-native.py','preflight-native.py','decode-log.py','analyze-log.py'):shutil.copyfile(HERE/name,out/name)
-    if target_version in ('0.1.4','0.1.5','0.1.6','0.1.7','0.1.8','0.1.9','0.1.10','0.1.11'):shutil.copyfile(HERE/'analyze-boot-log.py',out/'analyze-boot-log.py')
+    if target_version in ('0.1.4','0.1.5','0.1.6','0.1.7','0.1.8','0.1.9','0.1.10','0.1.11','0.1.12'):shutil.copyfile(HERE/'analyze-boot-log.py',out/'analyze-boot-log.py')
     (out/'collect-native-log').chmod(0o755)
     (out/'baseline-current.json').write_text(json.dumps(record,indent=2)+'\n')
     (out/'preflight-evidence.json').write_text(json.dumps(proof,indent=2)+'\n')
@@ -107,6 +107,11 @@ def package(build,out,target_version='0.1.2',baseline_version='0.1.1'):
             '两边发布匹配的联合构建身份，采样前后记录 AMD SRD/显示补丁状态；这些不是像素有效或完成标志。\n'
             '保留原生同步、真实完成及缓冲退役，没有启用频率或链路策略实验。\n'
             '尚无本版实机性能改善结论。\n\n')
+    if target_version=='0.1.12':
+        diagnostic_note=('0.1.12 增加事务、真实快照排队／合并身份、先前 flip 等待和 capture 门锁路径诊断。\n'
+            'NootedRed 仍为 1.0.1，配对身份为 joint-0.1.12-nr1.0.1；没有改变合并、源同步或真实完成／退役规则。\n'
+            '慢 CE 观测可请求额外只读链路采样，所有读取至少相隔 500 ms，并记录请求年龄；不能把滞后状态当作帧时状态。\n'
+            '诊断增加开销，主机测试不代表实机改善；重启后重复同一 B 站／Vimium j 滚动场景，卡顿时按 Return 标记。\n\n')
     (out/'UPDATE-README.txt').write_text(f'''{target_version} 原生输出试验更新
 
 {diagnostic_note}安装前核对 {baseline_version} 当前文件、缓存和状态，验证原来两份 3.1.907 备份与 Recovery。

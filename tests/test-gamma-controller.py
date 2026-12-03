@@ -16,6 +16,7 @@ perform=bridge[bridge.index('IOReturn performTransaction('):bridge.index('bool i
 assert perform.index('framebuffer->transactionGamma(')<perform.index('if(!surface && !t->getPlaneResource(')
 prefix=r'''
 #include <cassert>
+#include "pipeline-diagnostics.h"
 #include <cstdio>
 #include "IOKit/IOLib.h"
 #include "nvkms-kapi.h"
@@ -55,6 +56,7 @@ struct NvdGammaOutput {
 };
 struct NvdOutputEngine : OSObject {
     Lock storage;Lock *lock=&storage;Loop worker;Loop *loop=&worker;
+    uint64_t lastAcceptedFrame=37;
     bool closing=false,faulted=false;unsigned head=3;NvKmsKapiDisplay display=7;NvKmsKapiDisplayMode mode={};
     struct { unsigned front=NVD_NO_TARGET; } targetSet;struct { NvKmsKapiSurface *surface=nullptr; } targets[3];
     IOReturn applyGamma(NvdGammaOutput *,NvKmsKapiSurface *);
@@ -62,6 +64,10 @@ struct NvdOutputEngine : OSObject {
     void fault(int) { faulted=closing=true; }
 };
 struct NvdFramebuffer : OSObject {
+    uint32_t gatePath=0;
+    uint32_t lockGate(unsigned path) { IORecursiveLockLock(gate);return nvd_gate_enter(&gatePath,path); }
+    void unlockGate(uint32_t prior) { nvd_gate_leave(&gatePath,prior);IORecursiveLockUnlock(gate); }
+
     Lock storage;Lock *gate=&storage;bool stopping=false,powered=true,connected=true,quarantine=false;
     void *device=this;NvdGammaOutput color;NvdGammaOutput *gamma=&color;NvdOutputEngine worker;NvdOutputEngine *engine=&worker;
     NvKmsKapiSurface boot={};NvKmsKapiSurface *bootSurface=&boot;NvKmsKapiDisplay display=7;NvKmsKapiDisplayMode modes[1]={};unsigned current=0,head=3;
@@ -80,7 +86,7 @@ unsigned IOAccelDisplayPipeGammaTable2::getTableCount() const {
 struct GammaStorage : IOAccelDisplayPipeGammaTable2 { const void *data;size_t length; };
 int main() {
     uint16_t ramp[]={0,65535};NvdFramebuffer f;
-    assert(!f.setGammaTable(1,2,16,ramp));assert(f.color.updates==1 && f.color.seen==f.bootSurface);
+    assert(!f.setGammaTable(1,2,16,ramp));assert(f.color.updates==1 && f.color.seen==f.bootSurface && !f.worker.lastAcceptedFrame);
     NvKmsKapiSurface front={};f.worker.targets[1].surface=&front;f.worker.targetSet.front=1;
     assert(!f.setGammaTable(1,2,16,ramp,false));assert(f.color.seen==&front && f.worker.targetSet.front==1);
     f.powered=false;assert(!f.setGammaTable(1,2,16,ramp));assert(f.color.deferred && f.color.updates==2 && f.color.lease.completedGeneration==2);
@@ -112,5 +118,5 @@ with tempfile.TemporaryDirectory(prefix='nvd-gamma-controller-',dir='/private/tm
     root=Path(folder);source=root/'test.cpp';source.write_text(prefix+engine+setters+transaction+suffix)
     binary=root/'test'
     subprocess.run(['xcrun','clang++','-std=c++17','-O1','-g','-Wall','-Wextra','-Werror','-fsanitize=address,undefined',
-                    '-I'+str(ROOT/'native'),'-I'+str(ROOT/'include'),'-I'+str(ROOT/'tests/gamma-mocks'),source,'-o',binary],check=True)
+                    '-I'+str(ROOT/'upstream/kexts/NVRM/accel'),'-I'+str(ROOT/'native'),'-I'+str(ROOT/'include'),'-I'+str(ROOT/'tests/gamma-mocks'),source,'-o',binary],check=True)
     subprocess.run([binary],check=True)

@@ -3,7 +3,7 @@
 实验性的 macOS 输出驱动：AMD GPU 渲染应用和桌面，NVIDIA Copy Engine 将驱动自有快照
 复制到私有显存，再由 NVIDIA 显示引擎从 HDMI/DisplayPort 扫描输出。
 
-本仓库从 0.1.5 的出图源码快照继续开发，当前 NVIDIA 源码版本为 0.1.11；不是上游 Pull Request，也不是通用安装包。
+本仓库从 0.1.5 的出图源码快照继续开发，当前 NVIDIA 源码版本为 0.1.12（诊断候选）；不是上游 Pull Request，也不是通用安装包。
 `NootedRed/` 是独立保留许可证的 AMD 源码目录；联合版本由 `joint-build.json` 关联。
 源代码、测试和 Nix 构建入口保留；本机日志、恢复备份、安装回执、固件、SDK 和二进制未上传。
 
@@ -34,8 +34,14 @@ HiDPI 逻辑尺寸 1280×720。三个私有目标的整帧 GPU 上传/回读自�
   没有新增 GPU 完成查询、强制频率或修改链路控制，不能据此宣称卡顿已修复。
 - 启动时仍有旧式 scanout 初始化告警；热插拔、DPMS、睡眠唤醒和长期稳定性未完整验证。
 - 0.1.11 / NootedRed 1.0.1 建立统一源码、联合构建身份和采样前后 AMD 状态记录。
-  统一 Nix 构建、两边主机回归、root 离线依赖及缓存检查通过，已授权安装，等待用户手动重启。
+  统一 Nix 构建、两边主机回归、root 离线依赖及缓存检查通过，已授权安装，后续采集确认联合加载身份。
   这是后续性能对照的联合基线；本轮未启用性能请求或改变源同步，没有性能改善结论。
+- 0.1.12 是事务、快照排队／合并、先前 flip 等待和 capture 门锁路径诊断候选。
+  主机回归和联合 Nix 构建通过；当前源码与冻结构建副本、产物哈希已核对。
+  经用户授权已从 0.1.11 完成联合磁盘安装，root 离线依赖、正式缓存及双域双备份／恢复检查通过；
+  用户手动重启后，2026-12-03 的采集已核对 native 0.1.12、NootedRed 1.0.1 及配对加载身份。
+  普通链路采样仍为每秒一次；日志开启且观测到慢 CE 时可触发额外只读采样，所有读取至少相隔 500 ms，
+  记录实际采样年龄。源同步、合并策略和真实完成／退役规则未改变；尚无实机开销或性能改善结论。
 - 首版只面向一台外接显示器、BGRA8 SDR、macOS 15 / Darwin 24 x86_64；不提供 NVIDIA
   应用 Metal/OpenGL/Vulkan 渲染设备、HDR/VRR、音频、视频编解码或笔记本背光。
 
@@ -46,6 +52,8 @@ HiDPI 逻辑尺寸 1280×720。三个私有目标的整帧 GPU 上传/回读自�
 调用／每帧诊断的字段、结果域和开销限制见 [docs/CALL-TIMING.md](docs/CALL-TIMING.md)。
 源同步、yield 和 VBL 诊断的关联方式及限制见 [docs/BOUNDARY-TIMING.md](docs/BOUNDARY-TIMING.md)。
 CE 进度与低频链路状态的语义和限制见 [docs/CE-PROGRESS.md](docs/CE-PROGRESS.md)。
+
+新增诊断的身份、采样预算和测量盲区见 [docs/PIPELINE-DIAGNOSTICS.md](docs/PIPELINE-DIAGNOSTICS.md)。
 
 ## Nix 构建
 
@@ -70,14 +78,14 @@ nix run .#verify
 需要已移植的 NVIDIA 620.70.06 RM/NVKMS 基础。若已有匹配的 Darwin 静态库：
 
 ```sh
-nix run .#build -- --ogkm /path/to/ogkm-620.70.06 --out ./out/native-0.1.11
+nix run .#build -- --ogkm /path/to/ogkm-620.70.06 --out ./out/native-0.1.12
 ```
 
 从一份全新的、未经修改的 NVIDIA 620.70.06 源码准备基础：
 
 ```sh
 nix run .#foundation -- --pristine /path/to/pristine-ogkm-620.70.06 --out ./out/foundation
-nix run .#build -- --ogkm ./out/foundation/ogkm-620.70.06 --out ./out/native-0.1.11
+nix run .#build -- --ogkm ./out/foundation/ogkm-620.70.06 --out ./out/native-0.1.12
 ```
 
 基础构建应用上游补丁并重建 Darwin NVKMS，移除 Linux 专用的外部 return thunk ABI。
@@ -133,7 +141,8 @@ Nix apps 构建当前 native 输出路径，不提供该历史过渡的独立构
 `baseline.json` 只保留模拟测试所需的标准目标路径，没有本机哈希或 UID。
 它标记 `fixtureOnly=true`，打包/安装流程拒绝将其当真实安装基线。
 内核扩展部署必须重新完成可审核构建、root 离线缓存核对、双备份和恢复方案；不要从源码仓库
-直接安装未知产物。联合版本已按用户授权本机安装；源码提交不包含或分发部署副本与备份。
+直接安装未知产物。0.1.12 联合更新已按用户授权本机安装，用户手动重启后的采集已核对联合加载身份；
+源码提交不包含或分发部署副本与备份。
 
 ## 安全约束和许可证
 

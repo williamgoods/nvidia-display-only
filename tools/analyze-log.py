@@ -23,7 +23,7 @@ def analyze(stream):
     worker_policy = None; poll_observations = 0; poll_late = 0; poll_sampled = 0; poll_failures = 0
     calls = {}; frame_records = {}; timing_errors = 0
     yield_records={};apply_records={};source_records={};source_links={};vbl_records={}
-    ce_records={};ce_progress={};link_samples=[]
+    ce_records={};ce_progress={};link_samples=[];pipeline_rows=[]
     for line in stream:
         row = json.loads(line)
         if row['type'] == 'metadata':
@@ -41,6 +41,7 @@ def analyze(stream):
         last_id = ident
         key = (row['session'], row['head'], row['frame'])
         event = row['event']
+        if event in PIPELINE_EVENTS or event in ('source_link','worker_wake','device_link'):pipeline_rows.append(row)
         counts[event] = counts.get(event, 0) + 1
         if event == 'gamma_saved':
             last_gamma_saved = row['frame']; gamma_deferred += bool(row['flags'] & 2)
@@ -92,7 +93,7 @@ def analyze(stream):
                 spans.setdefault('transfer_host_thread_cpu', []).append(int(row['value1']) / 1e6)
             if row['flags'] & (1 << 16):
                 spans.setdefault('gpu_device_interval', []).append(int(row['value0']) / 1e6)
-        if event in ('rejected', 'timeout') or (row['result'] and event not in ('worker_policy','output_call','ce_progress','device_link')):
+        if event in ('rejected', 'timeout') or (row['result'] and event not in ('worker_policy','output_call','ce_progress','device_link','transaction_end','capture_gate_busy','link_sample_context')):
             faults.append(row)
         if event in PAIRS:
             start, label = PAIRS[event]
@@ -194,7 +195,7 @@ def analyze(stream):
         values.sort()
         summary[name] = dict(count=len(values), p50_ms=statistics.median(values),
             p95_ms=values[int(.95 * (len(values) - 1))], p99_ms=values[int(.99 * (len(values) - 1))], max_ms=values[-1])
-    return dict(metadata=metadata, spans=summary, event_counts=counts, manual_markers=markers,
+    result=dict(metadata=metadata, spans=summary, event_counts=counts, manual_markers=markers,
         slowest_stages=sorted(slow, key=lambda row: row['ms'], reverse=True)[:30],
         unmatched_ends=missing, unmatched_starts=len(begins),
         unmatched_start_events=dict(Counter(key[-1] for key in begins)),
@@ -227,6 +228,91 @@ def analyze(stream):
                    failures=counts.get('gamma_failed',0), transaction_updates=counts.get('gamma_transaction',0),
                    limitation='Generations are not desktop frame IDs. Completed means the coupled primary flip notifier was observed, not a colorimeter or physical scanout timestamp. Capture boundaries may omit requests/completions.'),
         limitation='Same-session/head/frame boundaries. DMA wall time includes scheduling/fence visibility; GPU device interval requires valid flag. Transfer host thread CPU includes command encoding. Snapshot wall time includes descheduling. Flip return is not physical scanout. No input-to-display latency measurement.')
+    if any(counts.get(name,0) for name in PIPELINE_EVENTS):result['pipeline_diagnostics']=analyze_pipeline(pipeline_rows,metadata)
+    return result
+
+PIPELINE_EVENTS={'transaction_begin','transaction_end','transaction_source','queue_publish','queue_coalesced',
+                 'prior_flip_pending','prior_flip_wait','capture_gate_busy','link_sample_context'}
+GATE_PATHS={0:'unknown',1:'mode',2:'timing',3:'backing_acquire',4:'backing_valid',5:'backing_release',
+            6:'gamma_get',7:'gamma_set',8:'wsaa',9:'gamma_transaction',10:'service',11:'capture',12:'power',13:'stop'}
+
+def analyze_pipeline(rows, metadata):
+    records={}; links={}; samples={}; drops=[]; busy=[]; contexts=[]; wait_rows=[]
+    for r in rows:
+        k=(r['session'],r['head'],r['frame']);records.setdefault(k,{})[r['event']]=r
+        if r['event']=='source_link':links[(str(r['value1']),r['head'],str(r['value0']))]=k
+        if r['event']=='device_link':samples[(r['session'],r['head'],r['tick'])]=r
+        if r['event']=='queue_coalesced':drops.append(r)
+        if r['event']=='capture_gate_busy':busy.append(r)
+        if r['event']=='link_sample_context':contexts.append(r)
+        if r['event']=='prior_flip_wait':wait_rows.append(r)
+    def stats(values):
+        if not values:return None
+        v=sorted(values)
+        return dict(count=len(v),p50_ms=statistics.median(v),p95_ms=v[int(.95*(len(v)-1))],p99_ms=v[int(.99*(len(v)-1))],max_ms=v[-1])
+    def wall(begin,end):
+        delta=int(end['tick'])-int(begin['tick'])
+        return delta*metadata['timebase_numer']/metadata['timebase_denom']/1e6 if delta>=0 else None
+    transactions=[];txn_wall=[];to_capture=[];queue_wall=[];blockers=[];wait_wall=[];errors=0
+    for k,rs in records.items():
+        begin=rs.get('transaction_begin');end=rs.get('transaction_end');source=rs.get('transaction_source')
+        if source and (not source['flags']&1 or not int(source['value0'])):source=None
+        if begin or end:
+            valid=begin is not None and end is not None and bool(end['flags']&1) and not end['flags']&2
+            ms=wall(begin,end) if valid else None
+            if valid and ms is None:errors+=1
+            capture_ms=wall(begin,source) if begin and source else None
+            source_key=(k[0],k[1],source['value0']) if source else None
+            frame_key=links.get(source_key)
+            transactions.append(dict(session=k[0],head=k[1],operation=k[2],transaction_id=begin['value0'] if begin and begin['flags']&1 else None,
+                wall_ms=ms,entry_to_capture_ms=capture_ms,source_operation=source['value0'] if source else None,
+                frame=None if frame_key is None else dict(session=frame_key[0],head=frame_key[1],frame=frame_key[2]),
+                raw_result=end['result'] if end else None,reason=int(end['value1']) if end else None,complete=ms is not None))
+            if ms is not None:txn_wall.append(ms)
+            if capture_ms is not None:to_capture.append(capture_ms)
+        publish=rs.get('queue_publish');selected=rs.get('worker_wake')
+        if publish:
+            ms=wall(publish,selected) if selected and publish['flags']&1 else None
+            if ms is not None:queue_wall.append(ms)
+            if publish['flags']&1 and int(publish['value0']):blockers.append(dict(session=k[0],head=k[1],frame=k[2],observed_reader=publish['value0'],residence_ms=ms))
+    decoded_drops=[]
+    for r in drops:
+        available=bool(r['flags']&1) and int(r['value0'])>0
+        decoded_drops.append(dict(session=r['session'],head=r['head'],replacement_frame=r['frame'],tick=r['tick'],
+            dropped_frame=r['value0'] if available else None,observed_reader=r['value1'] if int(r['value1']) else None,
+            phase='begin' if r['flags']&4 else 'publish' if r['flags']&8 else 'unknown',available=available))
+    waits=[]
+    for r in wait_rows:
+        valid=bool(r['flags']&1) and not r['flags']&2
+        waited=bool(r['flags']&32)
+        if not waited and int(r['value0']):valid=False;errors+=1
+        ms=int(r['value0'])/1e6 if valid else None
+        if ms is not None:wait_wall.append(ms)
+        if waited:waits.append(dict(session=r['session'],head=r['head'],frame=r['frame'],wall_ms=ms,
+            prior_accepted_frame=r['value1'] if r['flags']&16 and int(r['value1']) else None,
+            begin_recorded='prior_flip_pending' in records[(r['session'],r['head'],r['frame'])]))
+    decoded_contexts=[]
+    for r in contexts:
+        sample=samples.get((r['value0'],r['head'],r['tick']))
+        available=sample is not None and bool(sample['flags']&1) and sample['result']==0
+        valid=not r['flags']&2
+        decoded_contexts.append(dict(session=r['session'],head=r['head'],requesting_frame=r['frame'],sample_tick=r['tick'],
+            sample_boundary_epoch=r['value0'],request_age_ms=int(r['value1'])/1e6 if valid else None,
+            link_available=available,link_speed_code=int(sample['value0'])&15 if available else None,
+            negotiated_width=(int(sample['value0'])>>4)&63 if available else None,pair_complete=sample is not None))
+    return dict(transactions=dict(recorded_operations=len(transactions),complete_operations=sum(x['complete'] for x in transactions),
+                    wall=stats(txn_wall),entry_to_capture=stats(to_capture),
+                    slowest=sorted(transactions,key=lambda x:x['wall_ms'] if x['wall_ms'] is not None else -1,reverse=True)[:30],
+                    failures=[x for x in transactions if x['raw_result'] is not None and x['raw_result']!=0]),
+                queue=dict(residence=stats(queue_wall),observed_blockers=blockers,coalesced=decoded_drops),
+                prior_flip=dict(terminal_checks=len(wait_rows),wall=stats(wait_wall),waited_frames=waits,
+                    unterminated=sum('prior_flip_pending' in rs and 'prior_flip_wait' not in rs for rs in records.values())),
+                gate_busy=[dict(session=r['session'],head=r['head'],source_operation=r['frame'],raw_reason=r['result'],
+                    observed_path=GATE_PATHS.get(int(r['value0']),'unknown') if r['flags']&1 else None) for r in busy],
+                link_requests=decoded_contexts,timing_errors=errors,
+                limitation='Host diagnostic observations only. Transaction completion is source consumption, not GPU/scanout. '
+                    'Reader observed at queue publication is not an isolated scheduler delay. Gate tag may change after failed try-lock. '
+                    'Link reads are >=500ms apart (normal >=1s); context age is explicit, not frame-time state. Missing data stays null.')
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)

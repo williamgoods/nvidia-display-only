@@ -22,6 +22,12 @@ xcrun clang++ -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefin
 xcrun clang++ -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -I"$HERE/native" "$HERE/tests/test-pcie-link.cpp" -o "$WORK/test-pcie-link"
 "$WORK/test-pcie-link"
+xcrun clang++ -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -I"$HERE/native" -I"$HERE/upstream/kexts/NVRM/accel" \
+  "$HERE/tests/test-pipeline-diagnostics.cpp" -o "$WORK/test-pipeline-diagnostics"
+"$WORK/test-pipeline-diagnostics"
+PYTHONDONTWRITEBYTECODE=1 python3 "$HERE/tests/test-pipeline-log.py"
+PYTHONDONTWRITEBYTECODE=1 python3 "$HERE/tests/test-transaction-controller.py"
 for adapter in test-host-resource test-framebuffer-resource; do
   xcrun clang++ -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
     -I"$HERE/tests/host-resource-mocks" -I"$HERE/native" -I"$HERE/upstream/kexts/NVRM/accel" \
