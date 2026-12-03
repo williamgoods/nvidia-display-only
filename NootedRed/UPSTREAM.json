@@ -1,0 +1,1831 @@
+{
+  "repository": "https://github.com/steve12311/NootedRed",
+  "commit": "0597cb388e0e9673be42f691d6b0aa88565f2af2",
+  "license": "LICENSE",
+  "dependencies": {
+    "Lilu": {
+      "commit": "0515f40b7f2a096adc85e832a4c6104fbd07f936"
+    },
+    "MacKernelSDK": {
+      "commit": "7af1933c27aefcbdf4809ee44478829aad30f9c1"
+    }
+  },
+  "sourceFiles": {
+    ".clang-format": {
+      "gitBlob": "e9404c03cf8a88bd07d56252b6eaf81590fae973",
+      "sha256": "c12de087c77697a4d8a85258adf0a43ef883f602cb02ae19fc399b9880a1de42"
+    },
+    ".clang-tidy": {
+      "gitBlob": "f4522d476fc2cb073f627bca56dec69719403f56",
+      "sha256": "4c83295dd1b6704e37f1a2db31fed68c8cfd6967116e37688ddd93a86f52e4d3"
+    },
+    ".gitignore": {
+      "gitBlob": "e19191491e14a2256d7d3dd526d041212086a3ae",
+      "sha256": "477fc01a2599f72ab0ccb10f1d7931fb221c563b556aabbba8ee329320c45844"
+    },
+    "CHANGELOG.md": {
+      "gitBlob": "fa87907c0670850ae89749f23ac2e1e326bd32f6",
+      "sha256": "78df35303c5580905d033e72eac342047b3bb7decca47bb6282b778d4c7b1f8f"
+    },
+    "LICENSE": {
+      "gitBlob": "992fe643023c5f5a4027de4ca8ef730395e6d190",
+      "sha256": "f9e8dfce40d8de48e7abb6038bff64b29f058c66b355aecebbeeda8faddb33eb"
+    },
+    "NootedRed.xcodeproj/project.pbxproj": {
+      "gitBlob": "f24b7823609621426da1416feacc3b3cffcf5e06",
+      "sha256": "476f17d7b29601bf9d2cf20de082b0cf0e5cae6d1707cde673fa97769a34c467"
+    },
+    "NootedRed/AGDC/VendorInfo.hpp": {
+      "gitBlob": "970a23d6ed6af5d1cf729615481d17d5ea539b89",
+      "sha256": "2c07e80de4b3199c829a1d9ff0f58ac2e4b64f2c9f41911ea2bd180930c99c20"
+    },
+    "NootedRed/AGDP.cpp": {
+      "gitBlob": "38bd56b462ae9c06c6e2e8de32a441b845c1992b",
+      "sha256": "a2004c1d29d7aa8bd67605c67a616ce3c6000af1cfdf7b124ce2919e1f88f03f"
+    },
+    "NootedRed/AGDP.hpp": {
+      "gitBlob": "b42049bca43ba76611c2fab13113105e60c5e6f8",
+      "sha256": "40d2cad814f851efa8b11cd06938cecaf3127fa6bacfa51f468ba91f752d8c46"
+    },
+    "NootedRed/AMDGFX9DCN1Display.cpp": {
+      "gitBlob": "1790a163b842ffe46012fbc4573d6967a54e1238",
+      "sha256": "a71d5ac09602218d105aac232720df3680e35774f08db5cf6a2affa9a6fa2253"
+    },
+    "NootedRed/AMDGFX9DCN1Display.hpp": {
+      "gitBlob": "88fc63df1502c86abaa7acb5a15ee202baae7f4a",
+      "sha256": "bc74b088b34037f3a7f536f9038051717b5c887ae4da20d47464b0cab0235f23"
+    },
+    "NootedRed/AMDGFX9DCN2Display.cpp": {
+      "gitBlob": "00f0a7ed8c6a1f915cdaf87eb3b14c20327cb53d",
+      "sha256": "776c8bc531f14f3303cd627d6bb5174ef2fa5d0f0437f3cb6a8af3a8d6677fb8"
+    },
+    "NootedRed/AMDGFX9DCN2Display.hpp": {
+      "gitBlob": "007db89b6369bcd5ccfc5997f94be1cf190dc8ee",
+      "sha256": "3a935cb4d39056845edfb9738dabb7c289f1558bc7d192884ca2d0836d1fceca"
+    },
+    "NootedRed/AMDGFX9DCNDisplay.cpp": {
+      "gitBlob": "2f5f7d30f6e7e03bd0b2d10b7036ab26cd21b33d",
+      "sha256": "ba9837256a05d4c2c12bdd986c6e061fb143404a59806fccec274f97d81db149"
+    },
+    "NootedRed/AMDGFX9DCNDisplay.hpp": {
+      "gitBlob": "aa3ac811c56eb99dbca9da4e0d0c7fdcf78c2c02",
+      "sha256": "cd3a10650c0b4e8f96e68909d0b2a7fe38a6c44a983912823dffcfaf8bac0cb7"
+    },
+    "NootedRed/ASICCaps.hpp": {
+      "gitBlob": "9c551e4793d0541831e9a53387f3f43e96c7610c",
+      "sha256": "b0db135859d894936536039dcd854748679e394fffae12137dffb9b4e66c0737"
+    },
+    "NootedRed/ASICProfile.hpp": {
+      "gitBlob": "2fc6dc6a8915e9512f56238fa3d56b534c74581e",
+      "sha256": "ba1562c527b6605ba741a9e5493f35a58910f07b4b6a777575da7f8166ec3466"
+    },
+    "NootedRed/AmdAtomPspDirectoryDummy.cpp": {
+      "gitBlob": "87bd68620ad763b7261684c335df8d703d421172",
+      "sha256": "8392d3b668937ceab793b1d86122a97f9711e6e7a526eb0b67eb48a3f6a504f6"
+    },
+    "NootedRed/AmdAtomPspDirectoryDummy.hpp": {
+      "gitBlob": "f2e136a6a825dece027f8be98cb2b7444f110985",
+      "sha256": "38a2f4bcec2607b0768406afd4de472efd08d833bd5f193f1c77fbfef547da18"
+    },
+    "NootedRed/AmdAtomVramInfoIGP.cpp": {
+      "gitBlob": "e77c55fff30f3f5e67a01d7b6badf109ecddcdd5",
+      "sha256": "9223b34441a801baa7ef337c5775b457b4d1c974920fea4aced0b37ccd54061d"
+    },
+    "NootedRed/AmdAtomVramInfoIGP.hpp": {
+      "gitBlob": "f18cc5e4fedc9b92d6a359e77787d1bb2c0b63e5",
+      "sha256": "1bd9197d8257b86e6e2087e230f4ae20a0a9f7e2f2740d2672dd747d9f01de49"
+    },
+    "NootedRed/AppleGFXHDA.cpp": {
+      "gitBlob": "973c9649b4dc86346846ebf1c0fcd7314482b55d",
+      "sha256": "9f340957ee3004f475e52b5965b5c1043107de96a6b5770aa7bc16d739552b9d"
+    },
+    "NootedRed/AppleGFXHDA.hpp": {
+      "gitBlob": "525f38953951c2ddd1232288bfc517d3de3a0f85",
+      "sha256": "251c2d065533182177d908386342ff0034df31197c14b02560c3a8aef0864332"
+    },
+    "NootedRed/Backlight.cpp": {
+      "gitBlob": "45fe15d37d893ed8743fd0c201228abd08e2823b",
+      "sha256": "a4f6ac77b558f8a5989d0276a59e9580e48f434b71555b7b796442c42e0a8fa6"
+    },
+    "NootedRed/Backlight.hpp": {
+      "gitBlob": "24bcdd1e52eff1fa07c9c5765209ed22ef50efb0",
+      "sha256": "88ee72d86a9b6784740fe45a30227a97a7a373271fc038042306a09ce593a9a7"
+    },
+    "NootedRed/DebugEnabler.cpp": {
+      "gitBlob": "d8243153f49c3b293f0aeb0af4f77fdfb4fd8b5c",
+      "sha256": "403552b509b1ab00528134ec0d66371df7828914b23424b540fed8d688c721e9"
+    },
+    "NootedRed/DebugEnabler.hpp": {
+      "gitBlob": "14f3000a980cf91077a7f96c8eab1a0c2d853f4b",
+      "sha256": "11dc62b7388675e062970fe112e64d4ac94fe2c3bad198fdbb1f90d2b3235a3a"
+    },
+    "NootedRed/DevCaps.hpp": {
+      "gitBlob": "a6d65a23df31a2bc6269a03c4d00f3fc7cdbd10a",
+      "sha256": "0d6f344a0c071796f8866dc05c5c0eca2f2875451d489191f4d0d043f31ce051"
+    },
+    "NootedRed/DriverInjector.cpp": {
+      "gitBlob": "c976a2997f8317125ab045bad532f759d310fc5e",
+      "sha256": "da80cb0360913c5a68e0ebd8cdff48d16119196b242b361b039e0978e303930e"
+    },
+    "NootedRed/DriverInjector.hpp": {
+      "gitBlob": "3867206d196c32da4bdf6b880d9acf554feb88ee",
+      "sha256": "8445dbc653eee17d8be940fb3961f334a5358c25a5d05a1bc4042d3db6e0130a"
+    },
+    "NootedRed/ECBacklight.cpp": {
+      "gitBlob": "f31502b92c2e4624daa78ad48b421082be3161de",
+      "sha256": "02518e0a1e3dab5e25e02db6e07f1d8570a44754c43f4adc7c4cc833dc26aed4"
+    },
+    "NootedRed/ECBacklight.hpp": {
+      "gitBlob": "d1b315a0684c83f8dd90d3f737557f8d9d94e181",
+      "sha256": "f552554f15d862be624ee49e282eaa091604d5f4f2dc84d98138d5e424eeae2a"
+    },
+    "NootedRed/Firmware/LICENSE": {
+      "gitBlob": "6ae74951729e35407ea48f2e57c8cb030446ea88",
+      "sha256": "28ab6f5bc0adf3a8cc2106f36aa3c5a22f7cf417e253363c1dd82367c0da8714"
+    },
+    "NootedRed/GFX9Topology.hpp": {
+      "gitBlob": "26a28b088cf19d1ea06cc7a7e3f6db3a2d752dde",
+      "sha256": "b01a5a998b5b83f32820b9232a389c8e959aa30ef4db30183117ddca0bb660d3"
+    },
+    "NootedRed/GPUDriversAMD/ATOMBIOS.hpp": {
+      "gitBlob": "7965bcbc13a2e2b3ef2c8361bd83caed0064d119",
+      "sha256": "5eaaeb669fb8e52b9930105a43c5c3fb971cd9eb73f0c2de66a2db2d97b1664f"
+    },
+    "NootedRed/GPUDriversAMD/Accel/HWAlignManager.cpp": {
+      "gitBlob": "73b4d4b121610f337971737edef1b829aa8ffc70",
+      "sha256": "20796d1f1700375a8f8376cdb37d833107b1c5fa0f52455443a42c9d4b17808a"
+    },
+    "NootedRed/GPUDriversAMD/Accel/HWAlignManager.hpp": {
+      "gitBlob": "a8233227a7dea8da6688f5539e5fc79601398b72",
+      "sha256": "1f44d201ad0c42ac309e6cba764f8600aa61516a66a55b1d4e496418e915c1e0"
+    },
+    "NootedRed/GPUDriversAMD/Accel/HWDisplay.cpp": {
+      "gitBlob": "63336d8e5fc227117dbacb03d282994c3e953703",
+      "sha256": "e39f8b42ab8776b8208f38fdf425d0cc492bde76ea2c7dce7d5a32bdc4e90b1e"
+    },
+    "NootedRed/GPUDriversAMD/Accel/HWDisplay.hpp": {
+      "gitBlob": "be3dd2810ad34413fc1d895be43cf58b1c0b0087",
+      "sha256": "6aa1a8678b35b26e0de6067d9ec6ceb90c1f876d9726ac4bd66caab7642375b8"
+    },
+    "NootedRed/GPUDriversAMD/Accel/HWEngine.hpp": {
+      "gitBlob": "dab1823c8170668f649bc88fd02ff49a1328ee69",
+      "sha256": "504b18913e2529a96134122403aafd69c7caebd99db1f8302d67e62eaff7d72d"
+    },
+    "NootedRed/GPUDriversAMD/Accel/HWInterface.cpp": {
+      "gitBlob": "00ff28186f32df1cf0df41fc31253024173f619d",
+      "sha256": "7be398859110c3f5847e61ef0a353b043aa8b9569cbc56586678d227c617acbc"
+    },
+    "NootedRed/GPUDriversAMD/Accel/HWInterface.hpp": {
+      "gitBlob": "0b548431821148249505231147edf3612c9c58a4",
+      "sha256": "ed2ca0d6ba8a563b5b03884388f279c691aa58ad09a9731fc34623790aa51e2b"
+    },
+    "NootedRed/GPUDriversAMD/Accel/HWMemory.cpp": {
+      "gitBlob": "c76269ca9b2436974aa408688c7fb7399c1a1f51",
+      "sha256": "3939dc7207346467db9f5debe8724656c08335aaecda5237d858e5022b4d25c3"
+    },
+    "NootedRed/GPUDriversAMD/Accel/HWMemory.hpp": {
+      "gitBlob": "b51b97fa93273384df31e76cc7284f89d6d99901",
+      "sha256": "d072777d28e4367c4b6a0c65ed78c58d5fc13fccdf67e79019f23cb2c37e9a01"
+    },
+    "NootedRed/GPUDriversAMD/Accel/HWRegisters.hpp": {
+      "gitBlob": "f23500ef27da0e6861f2d87f5a41a1f86455416a",
+      "sha256": "184d1c42f693935aaffdc022047b0a5966ec3513a0e55e9175dea0dbefa4fd37"
+    },
+    "NootedRed/GPUDriversAMD/AddrLib.hpp": {
+      "gitBlob": "f223622a0fd6d8d95011d32b9cb2a6d52e2096d7",
+      "sha256": "81b681130f3526d93d014c4c34b6447520af4bc378d225e3841a734bf8152651"
+    },
+    "NootedRed/GPUDriversAMD/CAIL/ASICCaps.hpp": {
+      "gitBlob": "3864a7dabc78740eba292381b451cc79f5ac5eec",
+      "sha256": "e6b49f06c2c73bba6078b9742afeba58525908f9e4bddf390a38f1049b9cbcc2"
+    },
+    "NootedRed/GPUDriversAMD/CAIL/DevCaps.hpp": {
+      "gitBlob": "ba8d7bdb95a659ba051ebc1efcabc6ac15dcbb32",
+      "sha256": "450247819bcbdf598309a5943c18ae0e239afadd8ac455c790debba43ea52717"
+    },
+    "NootedRed/GPUDriversAMD/CAIL/DeviceType.hpp": {
+      "gitBlob": "6cfb84d7a6be20a8c16dd456431c154d4407f6ed",
+      "sha256": "793ff6aa6aa625c906724791a53b0425815f8d308c6fde465815a289cd24d57d"
+    },
+    "NootedRed/GPUDriversAMD/CAIL/GoldenSettings.hpp": {
+      "gitBlob": "8bd3801db4bc7538587521c133e1e13ad9db9ba0",
+      "sha256": "233e52a599ac05086ad8c70b0b6caba3f5ae5e0c3c1a78188b501804e16af92f"
+    },
+    "NootedRed/GPUDriversAMD/CAIL/HWBlock.hpp": {
+      "gitBlob": "47b5cd00daffa79fec074951acc5a0dcfd8f51ff",
+      "sha256": "37d87358c838cb15ae609772981d8ebf1e185b0c98945ca3af2f9a0527e344ca"
+    },
+    "NootedRed/GPUDriversAMD/CAIL/Result.hpp": {
+      "gitBlob": "daae4efe2b9125a266ba4059e7bf1ee9abbb3be2",
+      "sha256": "750863e7bbf3ef261904c5f0688088d0492508be97dec8ac9367af59798913cd"
+    },
+    "NootedRed/GPUDriversAMD/DC/DPCD.hpp": {
+      "gitBlob": "02d4d86559352160ab87fa0a03987129823c4479",
+      "sha256": "9513b144d5a2dd25bec1d902b6380faae0e58ee304a109c1541f510b72c68c16"
+    },
+    "NootedRed/GPUDriversAMD/DC/SignalTypes.hpp": {
+      "gitBlob": "ce49183e13f2ba15c9ab52e4ee9600be10b4dd6c",
+      "sha256": "b0ffd2379a4dd5fce940b4095a1fec5631f63466d61b6f7612bc6dc81f2a9926"
+    },
+    "NootedRed/GPUDriversAMD/FB/AmdAsicInfo.hpp": {
+      "gitBlob": "3938d9e5321f6e752eeb578fb85def6d7e310dde",
+      "sha256": "c4ea39e7ef643a07d3eb3d7ebc7cd9f6438ffbdf0b5f60053d2a122156e25d80"
+    },
+    "NootedRed/GPUDriversAMD/FB/AmdDeviceMemoryManager.hpp": {
+      "gitBlob": "f74a9db7b084f3d7808cf362b613a58c54c8e818",
+      "sha256": "1dc395118f8ee1eee3e2020b34adebac26c687ca4d974cacb230baf53b7b6436"
+    },
+    "NootedRed/GPUDriversAMD/FB/Attributes.hpp": {
+      "gitBlob": "4dceac9d6c2b343e34396eefca9efe3927f07224",
+      "sha256": "c8d0a98f5ef17db9915199ccdaa6761870e9caa73b60f9d9e7a1c97bcf39fbf5"
+    },
+    "NootedRed/GPUDriversAMD/FB/BiosParser.cpp": {
+      "gitBlob": "21e5133b2e38b4564305696b43fedfd84063e84f",
+      "sha256": "fc7c39dda56a7b88e6523ff70e2a0613bc035832b3aae3ab2b0de5c758c2d81b"
+    },
+    "NootedRed/GPUDriversAMD/FB/BiosParser.hpp": {
+      "gitBlob": "9b99a5e7a372ead0c963d44d357b9c66c7d99381",
+      "sha256": "a9747e26e398b8d6840fc670c11e1baa896bc201232fe17278529e86b5d7fa2f"
+    },
+    "NootedRed/GPUDriversAMD/FB/FramebufferInfo.hpp": {
+      "gitBlob": "28d5aa10fa496e0916abcf120c46f8395304c216",
+      "sha256": "f2a1b6098c450462f57859fe7dc1098b1feae0df0d93b9d8cd880c62db7d74c4"
+    },
+    "NootedRed/GPUDriversAMD/FB/SurfaceInfo.hpp": {
+      "gitBlob": "a391086d50c1afb8b336f076369d1cb30c325536",
+      "sha256": "701ddfbf41ccaa2bc3f7eb72528f82e1cca151b74edfb1364a392acb8871b028"
+    },
+    "NootedRed/GPUDriversAMD/FB/VidMemType.hpp": {
+      "gitBlob": "64d8600627e7d2a8dbd78215b12e9a46e6c1e810",
+      "sha256": "a63b72dc505e5f3350ed42689b3602b82e70584529e61c5359102dbda5b6472c"
+    },
+    "NootedRed/GPUDriversAMD/Family.hpp": {
+      "gitBlob": "afb90fd28211c5331aa479e391428967a4f234d6",
+      "sha256": "2c642c85c1d633e0412e0b8ba0318f8957f8a7aa402b23b0f3ef654d543c8ecd"
+    },
+    "NootedRed/GPUDriversAMD/PSP.hpp": {
+      "gitBlob": "edf2f75114ff1f3dd19f0a4d91cc06f619baef33",
+      "sha256": "ec1c1507c5b6986de9cd2302a796a4509c03125b095ea0da30fd93722506aea2"
+    },
+    "NootedRed/GPUDriversAMD/Packet3.hpp": {
+      "gitBlob": "7866090137d1a53501ce640dc5c3482df99b4f95",
+      "sha256": "f995732be6e4bcb8a5e1e29a37053c71c46d5fdbd887fc5193bdb5383e6b5249"
+    },
+    "NootedRed/GPUDriversAMD/PowerPlay.hpp": {
+      "gitBlob": "a402f9f1e017c46b5f6b967e26e9506960981998",
+      "sha256": "d8e6ddefe70df7b5d0c7981327462c3adc5131e45e6aa05e19a2a1fa11abaca7"
+    },
+    "NootedRed/GPUDriversAMD/RavenIPOffset.hpp": {
+      "gitBlob": "cdef5064bb70a9a691609886f4db5264a33efb6b",
+      "sha256": "0482984b30519bcfa47eac52b53d8b7bd5e938ebdd0afc20e8f15cb3b87d14e3"
+    },
+    "NootedRed/GPUDriversAMD/RavenPPSMC.hpp": {
+      "gitBlob": "357d62150dba10bfae3b77e273f2145d4848dfcb",
+      "sha256": "53e442b4e766a0473c7ddd7595b8ba1b3122a1eb27bc79c7bc1ad7c7ff708b84"
+    },
+    "NootedRed/GPUDriversAMD/RenoirPPSMC.hpp": {
+      "gitBlob": "c9e74f9c68b119d91a4586e1210d3097ee6778c8",
+      "sha256": "4637bca29c05721dcda2ba671c877c046f607567f54e66158cf5a8ce95c5f467"
+    },
+    "NootedRed/GPUDriversAMD/SMU.hpp": {
+      "gitBlob": "63c53f612f5b9072fba3673d3e40658254ecb518",
+      "sha256": "6005e73ae48f99006f6d8c301e7ea144f4e662af55338c4f47497b05f20ef489"
+    },
+    "NootedRed/GPUDriversAMD/TTL/COS.hpp": {
+      "gitBlob": "6f9d8da3cb6b7b3ec708c4cc12542e950deb86bd",
+      "sha256": "6bf8feafdef79409353cf1ca41d8ff41980ac772a51b379f1cf225d70aaae5aa"
+    },
+    "NootedRed/GPUDriversAMD/TTL/Event.hpp": {
+      "gitBlob": "bd9836cfc6036ce5ce66c20417e69dcff4e0876e",
+      "sha256": "d0a037ed490a6fcc35841e4c932ee050a8c1c7653362bfc4c856d795165a99d9"
+    },
+    "NootedRed/GPUDriversAMD/TTL/SWIP/DMCU.hpp": {
+      "gitBlob": "3c0cd5ffa8ad924ee4795681c801aa2ca6d144a7",
+      "sha256": "708e3fedab75ecde462bb1422631ed304e6be822953e4ea0a96b3795a58da2ed"
+    },
+    "NootedRed/GPUDriversAMD/TTL/SWIP/GC.hpp": {
+      "gitBlob": "199888b107669ccb7f62d01ed987a621fe7f3b40",
+      "sha256": "844050256d74e12682bc7f1db39d14a499908586d600f312aab99c24f06618ba"
+    },
+    "NootedRed/GPUDriversAMD/TTL/SWIP/IPVersion.hpp": {
+      "gitBlob": "e53597bf9b553b56fe8a0f71f7d1de137b6e80bb",
+      "sha256": "abcc5f2d14b10bc7fcf65d114b0cd5ad298f9e552a812218f598ebae89b68bd3"
+    },
+    "NootedRed/GPUDriversAMD/TTL/SWIP/SDMA.hpp": {
+      "gitBlob": "f0a7aad1e1097379ce750d6376724c6c9d79f1c7",
+      "sha256": "57f65c5867dac670fa480ba09407723427553a98617859361dcd881afa2cfdc3"
+    },
+    "NootedRed/GPUDriversAMD/TTL/SWIP/SMU.hpp": {
+      "gitBlob": "431cfdd1c3454d01d186ab1befa56bacdc7aa8d1",
+      "sha256": "0b3a3b7ca69c2bb289d9630ac1ddc75295d2b6cabd36133f4e937bedd48d8769"
+    },
+    "NootedRed/GoldenSettings.hpp": {
+      "gitBlob": "2b694314a8351507cf52f6ff3418edc084813d4c",
+      "sha256": "28b3414d6254781a44ecd21b79229e630f479f05294e1a7c296b3ce42a7e329e"
+    },
+    "NootedRed/HWLibs.cpp": {
+      "gitBlob": "aa0194a2864745224b78af26a5170ffef50b9927",
+      "sha256": "4a42d21871827993219c55415359f2d6a4e6c69c1a08a71f8748f8f3412c89f4"
+    },
+    "NootedRed/HWLibs.hpp": {
+      "gitBlob": "f196e041fccc5583eb539ebcca9b8db5f79482d6",
+      "sha256": "b17e7719789d5f9b1b99d9ad4649cc5a290c2c26060f42611b08af29322119e6"
+    },
+    "NootedRed/Info.plist": {
+      "gitBlob": "b189acca404e36852507de22acf022f87ebd3672",
+      "sha256": "6ac9c23fcc0c0dd6cc4539ebb5c2721ab3ec9414f8491adeeb3153b9113f80c6"
+    },
+    "NootedRed/KernelDisplayEvidence.cpp": {
+      "gitBlob": "a74046301666d184136e2a7fdeae37fb375859b0",
+      "sha256": "cfb1861b6ecf5d05363910c7e5157b0c977e29c784c1d364fb35675474589cea"
+    },
+    "NootedRed/KernelDisplayEvidence.hpp": {
+      "gitBlob": "4bd742977515e52d1880bfd32fba3e3880832a54",
+      "sha256": "ccc2b6c1e0f006073bfe58909f088dd74a9c1e21e689be0561f389ac19591895"
+    },
+    "NootedRed/Kexts.cpp": {
+      "gitBlob": "01b18e040ccf12f817b1feeb86cc2a2492abe275",
+      "sha256": "32fb2219c34febe5ae4de81e55ca4f1afef027de8266b8ff8b5ffde85c43ce65"
+    },
+    "NootedRed/Kexts.hpp": {
+      "gitBlob": "a6aaea40c53f02b0684c8930a26677f6c9cd6d7b",
+      "sha256": "e8c8e1e6cbc9730466f8fd5a0aa6836cf26c2d4735f15cb176491740446a96a6"
+    },
+    "NootedRed/MetalTopology.cpp": {
+      "gitBlob": "1710c6fc10438942df56190e4af2be2b6a2c99fd",
+      "sha256": "d51267aa24a820ad39450a7ad854743602a457e389a986e8f7199c1f2010ba67"
+    },
+    "NootedRed/MetalTopology.hpp": {
+      "gitBlob": "d65edd2bfbcaf51ce65fb0e80d64374508ef607f",
+      "sha256": "ea501f000d1dad1bf37db31f17c9298391d403f0a2db877d382011f02054e7f6"
+    },
+    "NootedRed/MetalTopologyOriginal.inc": {
+      "gitBlob": "b3f7ab17ad64f3e63b98924f38c5a0f44344643a",
+      "sha256": "d9aaab38fb9f1b9842205eb8033825c28158b36508a2cb2c19da574d2692c5b3"
+    },
+    "NootedRed/MetalTopologyPayload.s": {
+      "gitBlob": "ce776c42023af0c8d33ad0d883c28ed413a80168",
+      "sha256": "7a6a9eb19b14e6bd4418b1fc61dd40de857f602ed8df10e231fd62b124ece909"
+    },
+    "NootedRed/NRed.cpp": {
+      "gitBlob": "b34fe17415ad270fcaab4a6688f8692fb8a1751d",
+      "sha256": "089f4a44ea95c36b717468d31d3b14b728831ec111e44fcf09166302edbc7c5a"
+    },
+    "NootedRed/NRed.hpp": {
+      "gitBlob": "90e9de161de46ddf44845ecb24c1bece778a9574",
+      "sha256": "0ad5e984fc25cd77e20689b03e4004999663ad95eb076e802fea5ee9041f28fe"
+    },
+    "NootedRed/PenguinWizardry/EnableIf.hpp": {
+      "gitBlob": "2f94e3f3e7ae2d99a4dfec04b13eeeb5534c3be6",
+      "sha256": "0f25a5d5bcc1ccc4ede8baf6c8784343fa894be15d89609b42f448d9d55a1036"
+    },
+    "NootedRed/PenguinWizardry/IsFunction.hpp": {
+      "gitBlob": "3229d5372e43c8362df1a9855134c1f6983b1d8e",
+      "sha256": "749f34187a764229681b927e0bca5148f4b519023aaa99c5b238ef2bd5973380"
+    },
+    "NootedRed/PenguinWizardry/KernelVersion.cpp": {
+      "gitBlob": "873a0b7d9c2eb28fc6e89f1f04bf5d81d58add3d",
+      "sha256": "6426bb4ccbf0f25bf63c972816e0c414009d9d8a198b054520aa26d766bb9b81"
+    },
+    "NootedRed/PenguinWizardry/KernelVersion.hpp": {
+      "gitBlob": "a2751ed399b7e83f6d7b5dfb0649786f1fa3b0e1",
+      "sha256": "427760dcc314dff1ac2d57fc0eff829cdfab5bff3eac63c60f08a829df44df81"
+    },
+    "NootedRed/PenguinWizardry/New.hpp": {
+      "gitBlob": "8d03726c2e1e1382a87245c70865e26285d8b264",
+      "sha256": "5e76a2bf17216d37aad57a230a2ff4b9afc63773b8fe656b54c4b0c2b1305b21"
+    },
+    "NootedRed/PenguinWizardry/ObjectField.hpp": {
+      "gitBlob": "05298ae0ef962bee1256235b646c9afe99e8f0aa",
+      "sha256": "f7e01f80e0537e51a47e11ca482837dca529fca3ea557df1aa058fe3d46065a2"
+    },
+    "NootedRed/PenguinWizardry/PatcherPlus.cpp": {
+      "gitBlob": "c9a897f9b0a7568c23fbe7438a1aa76007754877",
+      "sha256": "68dc5d1621889213a456c3921bfb700a5a4c4cfecabdb9adeda6b65b8a3e5ffe"
+    },
+    "NootedRed/PenguinWizardry/PatcherPlus.hpp": {
+      "gitBlob": "1161157104a4f1032f6b4bb74cdc4fcf3f6e4f5a",
+      "sha256": "d8517b4b973762e85c9258a04c6191c7fa060ffa422647530d4fda70c27bf643"
+    },
+    "NootedRed/PenguinWizardry/RuntimeMC.cpp": {
+      "gitBlob": "c4ddfef00a392347a72d9099609eb2f07ff312da",
+      "sha256": "d4f069f204b3800f3e06031aff0eea3e4f1a42a2c1238cab9df98f5358329d90"
+    },
+    "NootedRed/PenguinWizardry/RuntimeMC.hpp": {
+      "gitBlob": "499ad3a9e221692e08790b06b0dd19265100f13b",
+      "sha256": "803531edd6370247a028bdaf93e0d4ed104dfd76d60bdb3fb4e591c1484fa7a3"
+    },
+    "NootedRed/PenguinWizardry/RuntimeVFT.hpp": {
+      "gitBlob": "8b8e6922d2e776773d7b3ce26fffa69698a7af73",
+      "sha256": "d71fb7278c9c275e4dff06431b2f2e1c5965d27aae7ddc9d55cd70dc0a87ce1d"
+    },
+    "NootedRed/PenguinWizardry/TypeName.hpp": {
+      "gitBlob": "de23c04a675d8888886b8744f8fc1cfde04cc767",
+      "sha256": "2ecb6eeedb828e97748631a2486f288ba3f24c779f204534d32105f3c10c2543"
+    },
+    "NootedRed/Personalities/com.apple.driver.AppleGFXHDA.xml": {
+      "gitBlob": "714ecfdcdeec8dbfda06df5bc4090afdd1d2c57e",
+      "sha256": "5f532074f9c4778ba673d2689ec926475280f54aee28fa117cfc330a2651e49b"
+    },
+    "NootedRed/Personalities/com.apple.kext.AMDRadeonX5000.xml": {
+      "gitBlob": "d1de6fe0d30e8f16d0de49470a6c31c75400da62",
+      "sha256": "4bebc370d161780642f7e1b38421317ce795010881516db8b544359cafb1835d"
+    },
+    "NootedRed/Personalities/com.apple.kext.AMDRadeonX5000HWServices.xml": {
+      "gitBlob": "51b013a31ff481751766163592e1492558accdb8",
+      "sha256": "e9e4481d31247649a2f2c59c799af33c6e8d9287a66ca2e37e1136c4f57dfa89"
+    },
+    "NootedRed/Personalities/com.apple.kext.AMDRadeonX6000Framebuffer.xml": {
+      "gitBlob": "926a78ee5401e301466cf4eaf5d16a042134873b",
+      "sha256": "150d2b0f70c2b8d1acf52e268ea8a502996e7b0ae38a2462c3cfa8ebfff9edb2"
+    },
+    "NootedRed/Plugin.cpp": {
+      "gitBlob": "bd4d8a619ad0f76bc1cee80765fb5d1b143fb7ec",
+      "sha256": "70f5816cf93533d3f0fc9d97ad60c0ca470d1411100d76426dba9c80f6722bd5"
+    },
+    "NootedRed/Regs/DCN1.hpp": {
+      "gitBlob": "3745e6587f882ef7ef5e0242510066c97b232ccd",
+      "sha256": "73846cec2ad0905d47f882785358670190b96de366b725bc3c7e6644d4eed8ad"
+    },
+    "NootedRed/Regs/DCN2.hpp": {
+      "gitBlob": "726427b3d12ea22f695bf5167ac635c426e202e7",
+      "sha256": "9ca4097dd25427673f854f045f14e9cf41c8e526df3d8580df987fa94c5b14e5"
+    },
+    "NootedRed/Regs/DCNRegisterLayout.hpp": {
+      "gitBlob": "d56e1b7e28cd298b5f5767e8d4842356e461618f",
+      "sha256": "bd90e856fa611d08e53a8aa4ef02f05cd96bcd1351f82e5b7355f8409feddbcb"
+    },
+    "NootedRed/Regs/GC.hpp": {
+      "gitBlob": "fe908d5c1c356ebbe44161ec5c8588a057185d02",
+      "sha256": "5be6b4a94adc39ca73b3dcde839cd8d9dff845d9a1f1160ed8b876e995426926"
+    },
+    "NootedRed/Regs/NBIO.hpp": {
+      "gitBlob": "bcc4201517246e383831ae8e93cd0030e56bbe8d",
+      "sha256": "84962e517bfa8ca63fdaf91ef843e31ca5ee476c7b63e358ce5a6e279c4bfb8f"
+    },
+    "NootedRed/Regs/OSSSYS_4.hpp": {
+      "gitBlob": "bb7dd9a7f75970aaf82dd58e253712032d9be0db",
+      "sha256": "e803837b7755554e99970238d0ba68b56b9e1c1d95af2079a001c0109e9eb930"
+    },
+    "NootedRed/Regs/SDMA0.hpp": {
+      "gitBlob": "3118efc3e81b945d2e63d05670e98e6dae75f299",
+      "sha256": "182577e60ca7f4fe8cd42056a706544b22ddc3c97dbf397383349d80581d55c4"
+    },
+    "NootedRed/Regs/SMU.hpp": {
+      "gitBlob": "d7a8ac2b363a28787372c9462aff743e11368f1b",
+      "sha256": "de1fce484faa85eaee7f3c9d2b1ff110b9641ca44edcbaef02d23bed6d11787a"
+    },
+    "NootedRed/Regs/SMUIO.hpp": {
+      "gitBlob": "ac1488155013aa12e94f22767bce73fb18a1bf75",
+      "sha256": "255e570279b83eb4e0e9edf8a1f276cbded3ad75e8abd1aa065630afef9846e6"
+    },
+    "NootedRed/UserCacheResolver.hpp": {
+      "gitBlob": "e867ebe16def5c21fd18dc7f805eccfa8e422edb",
+      "sha256": "c209231f0ad91756fbbc94e92a7fa5e2e637ae76e51f8bf893c4d8c53c211691"
+    },
+    "NootedRed/UserCacheSectionData.hpp": {
+      "gitBlob": "3e36bc8887b37fecbc4dc5d84fe21a9c668d1990",
+      "sha256": "c7aef84c7efd073386fafb928364796decb588f721c6fa188e3bdb7277c78a2f"
+    },
+    "NootedRed/UserOpenGL.cpp": {
+      "gitBlob": "89d76519e069791c50ff2baeebe6fc559286f229",
+      "sha256": "7777b2f1c67920fd4051a542a8bb9ff18d559e37e8e91f3c2fd621ea58f82d66"
+    },
+    "NootedRed/UserOpenGL.hpp": {
+      "gitBlob": "3971287e219b4e71a57801550b5e045c151f122e",
+      "sha256": "122f20c275780a873e93decbd9d7aea331d42c671248879bff43df9bc8aced9f"
+    },
+    "NootedRed/UserOpenGLData.hpp": {
+      "gitBlob": "a679ced2b0dc7b9e17336b4baf845a8078be33d1",
+      "sha256": "1fa6d8f8517ccfd3785ba30acd7baf7a80b46c9f32b3f63f90b4feb6d4114b9b"
+    },
+    "NootedRed/UserOpenGLResolver.hpp": {
+      "gitBlob": "29626e89047d58a509af59b7d47974fe03814d65",
+      "sha256": "ce9985d4711ad9e36e50f39c8287e1162a0caf60cad614d6ce486d33124ddb5d"
+    },
+    "NootedRed/UserPCIPatch.hpp": {
+      "gitBlob": "24657f78ed3564fc4e007c4bab2d2f0ad35b7eb0",
+      "sha256": "06c765c49be58fc0f0901e7e989e9bc15548752f02cb2ef618f446cc3a5b91bf"
+    },
+    "NootedRed/UserPatchCoordinator.cpp": {
+      "gitBlob": "2a0d4d055d52edf2df7d439c1afc1a5454f827b2",
+      "sha256": "447ddab1a3acbc28ac9ccb4faf48f0a019077ae944eb8e2803d9aedf7ad6726e"
+    },
+    "NootedRed/UserPatchCoordinator.hpp": {
+      "gitBlob": "287a883aaa351d9e5b29f30eac3c416bcc0f4638",
+      "sha256": "3d6a62a93e424d73350e29a69f3c690280acc5df88c1eda0880733862cf6100f"
+    },
+    "NootedRed/UserPatchMapGate.hpp": {
+      "gitBlob": "b75c5a94e318928f69b60a891242e86488340cb7",
+      "sha256": "6d0b86ad16a7453f85f4e03a087eeb6e7ee6c557deaa51648a951e492f8144c0"
+    },
+    "NootedRed/UserPatchMemory.hpp": {
+      "gitBlob": "0000f002e1bcf6bb2504006ca72379a884ef8db4",
+      "sha256": "aed903b82c278a2a5eeac726f9eb39cda2877f8d74d1574cabf291e42571335b"
+    },
+    "NootedRed/UserPatchPolicy.hpp": {
+      "gitBlob": "57d19cf6e47158fdcd3acb0d2969ef51addf0f7b",
+      "sha256": "f1b2499808e0f72c00267884c89345190f986319da79199d48c02003649694b8"
+    },
+    "NootedRed/UserPatchProfiles.hpp": {
+      "gitBlob": "ad41559988cf7b5f754a5c5b33d7e31e7a6270aa",
+      "sha256": "2d64c27d9b3fe7c6ac86eb9487512d8ad93ed7fc8a9cde306e51421134263f64"
+    },
+    "NootedRed/UserPhaseTiming.hpp": {
+      "gitBlob": "d0908d89eb78fa1c5dc805b80297df20a723bbbb",
+      "sha256": "082f1b7e5d6648baf6a8cae4ff5235cdcf3daaaa9b983ddea8e17cd8bf945e21"
+    },
+    "NootedRed/UserProcessFilter.cpp": {
+      "gitBlob": "b6d4fd7c88e4fad532ab8b31d57e8cc77c0426dd",
+      "sha256": "303a4584fc95c118d3eaff66172e7f3627daa581614f7b066c39e2389b67169d"
+    },
+    "NootedRed/UserProcessFilter.hpp": {
+      "gitBlob": "c66a43d6574ab52115161fae3f6b9b42ddc0f72a",
+      "sha256": "95d9759d6e6fcb51fa5503497d5500bf56429391f31436875c21378223350087"
+    },
+    "NootedRed/UserRejectedCaches.hpp": {
+      "gitBlob": "b525cf40730f781cf4182cf51c2c69cb6e457cae",
+      "sha256": "db10e6b2b5824e02d4d543d0322ffbc4d8f897c4f6659c4a68efeb4f989cf860"
+    },
+    "NootedRed/UserSequoiaSurfaceData.hpp": {
+      "gitBlob": "04489e9a7f7e2ca1a8537cbe5ce786786638d384",
+      "sha256": "1104b7debc95509a1324f36605915fccb96a84e04f1d6cfe106d32e80cd8869b"
+    },
+    "NootedRed/UserSequoiaVideoData.hpp": {
+      "gitBlob": "3f7db6d123bbd31bca5f9926c678117ab7c06785",
+      "sha256": "4955402dfe39b6f3575713c89f0a46218d8ff49b96204d43ea55703c63a62f59"
+    },
+    "NootedRed/UserSharedCache.hpp": {
+      "gitBlob": "6c8c8b83a1720c787935bf1dca993afd0c153c72",
+      "sha256": "b70f6bcf15a994ca010ef7c11bd667b0a2abed158c7672a00c6fb8964ec39aac"
+    },
+    "NootedRed/UserSonomaSurfaceData.hpp": {
+      "gitBlob": "8e0a16d8ecf210739d769e5a2070cb547cd3bddc",
+      "sha256": "ddfec585505093cb207c29344ca88b1f17328a2ecc542d54da1294f8c5545f64"
+    },
+    "NootedRed/UserSonomaVideoData.hpp": {
+      "gitBlob": "e919973f9b164df544aa0aa7cceab083f23fedbb",
+      "sha256": "64bb8236c63f696f48602ef4d14b8650e64b68419b332efb31d9f2509d3ce6fd"
+    },
+    "NootedRed/UserSurfaceSync.cpp": {
+      "gitBlob": "e648c9e5c0d0d412498e5a08eec86942b4d16e42",
+      "sha256": "d44ce82b7e5299dfe878eb24c2cd5b7c0b305462a6b17fb81eb8a6f96618a31d"
+    },
+    "NootedRed/UserSurfaceSync.hpp": {
+      "gitBlob": "b76e0fab902bfd94fc90cb9ed5ff924f28fc9871",
+      "sha256": "f84fdf0eea72dd2633da1dc3c20edf94b4bfb88d5175b63a9a1e5a83cbf0815a"
+    },
+    "NootedRed/UserSurfaceSyncData.hpp": {
+      "gitBlob": "796f04ed7d65b8eeb86e993d158d6c082b546827",
+      "sha256": "57ddd67f7717e85229d91c7ded68b30f5c5787d9caf5be4fcae6116ba0af47ef"
+    },
+    "NootedRed/UserSurfaceSyncResolver.hpp": {
+      "gitBlob": "a97724c34e7ab091fdd7d5b5298d898c26f58e39",
+      "sha256": "70a32ecd1a9dc233f054f8d6760fceb91c9d3e29e7537dcc1c9225aac07c455e"
+    },
+    "NootedRed/UserVP9DecodeData.hpp": {
+      "gitBlob": "fbe767ca240d54265b8f89e98c54bd19b4767598",
+      "sha256": "712f953574ed45b50ffee4f0f64129b4eaef27dc8e4fa63a06fafca4ec95771c"
+    },
+    "NootedRed/UserVP9DecodeResolver.hpp": {
+      "gitBlob": "b2a9b56cf5e664b9a6fc285830b570cb20e2f616",
+      "sha256": "427bbabda2a7e3239da5d92109a2fa50cab891d3889623bcc26da0d851c288a7"
+    },
+    "NootedRed/UserVP9DecodeSequoiaData.hpp": {
+      "gitBlob": "a5dc88a65ce0735c5e049199ce5abc25c1ff27e8",
+      "sha256": "f42bd2c466efa9ff068589a0c20df8030d93397ba18c1c1963ae8f30cdd11ddc"
+    },
+    "NootedRed/UserVP9DecodeSonomaData.hpp": {
+      "gitBlob": "a4249831a092749d55aea3c1ac4ffcfcf7a149de",
+      "sha256": "5558cd35a5c52cdcab12861b7071cf5c247e98fd9bd00460c475319069d35a94"
+    },
+    "NootedRed/UserVTRDDCandidateData.hpp": {
+      "gitBlob": "1919d0a59b0831f1d90e51d459790acfaacbd281",
+      "sha256": "9855f2f77efcc15e40aee976563272b3b3efffaed88feeb317abf59cb36466e8"
+    },
+    "NootedRed/UserVideoDecode.cpp": {
+      "gitBlob": "d203bd90e11dc4ffacc177ff6caa707ef047cd5e",
+      "sha256": "fd6a91c2f6b44f72c897691834f721f1b168ae18a147561199133290ae66919d"
+    },
+    "NootedRed/UserVideoDecode.hpp": {
+      "gitBlob": "57a28ffcefcc989fd9252680a5fa2206bf47d905",
+      "sha256": "e28ed5d67a859f961cf3566331804b501ff895359cd30d7cd7618a3bb10f908b"
+    },
+    "NootedRed/UserVideoDecodeData.hpp": {
+      "gitBlob": "dae6e8ad7e6429a95fec3d01324122c3bad1cb53",
+      "sha256": "a80e016a125e680c24f16db32c7ab8a553e1b5fc9fd6883605ab4de633a47b49"
+    },
+    "NootedRed/UserVideoDecodeResolver.hpp": {
+      "gitBlob": "d616c1d3183c41a6d784386defa65ae550db6f70",
+      "sha256": "fc8a85b797f632c4d6af8edc15be975749426f51d007dd9c71ef56022478dfee"
+    },
+    "NootedRed/VCN.cpp": {
+      "gitBlob": "9d5c1938ceeca6ca662e918ba43f60280d7ce4ba",
+      "sha256": "6e0c3ca4ca6bc1e501e6587121a74b5553c399298a9ec9340eb5233269cf172b"
+    },
+    "NootedRed/VCN.hpp": {
+      "gitBlob": "4cc2ab8157e839850f2da3ddb17855bd559e7497",
+      "sha256": "d7a45074553380992cc2c37b04d01e606c1dcee47c135cc34a6de2b3ba80bba9"
+    },
+    "NootedRed/VCNCapabilities.hpp": {
+      "gitBlob": "9a8bb887168e4f57c4a15862eca7718db27d971c",
+      "sha256": "06157467e237356b7bfed293eb6d87b94947b50f3edada870fedc33e47e4b61d"
+    },
+    "NootedRed/VCNKernelData.hpp": {
+      "gitBlob": "09562504de1f1224346df70d2eb1affa5557669a",
+      "sha256": "c304b2ba806f4b5d3aa821a1fb00776a7203dda44ec4c18c54fd5c51509b53f2"
+    },
+    "NootedRed/VCNKernelProfiles.hpp": {
+      "gitBlob": "6a237ce07240bb93e7e9ae4b5b691e989da779c2",
+      "sha256": "de6561f98329b01b810c5c82265ee6e4cc3d261f778a9578e3889088595518e6"
+    },
+    "NootedRed/VCNLegacyKernelData.hpp": {
+      "gitBlob": "d8d504187cbc684fe1f4faa7109f12379fe064df",
+      "sha256": "0c3caf62394fa4172e055e74be497ff950d207b313ba0d0718bece49b1fccfad"
+    },
+    "NootedRed/VCNPowerTrace.hpp": {
+      "gitBlob": "bcf51f32ceedec347c557f0f5758365f50a15de3",
+      "sha256": "fca718e9f1c2424cd08aa99b3cb866f6a104d092bc6b4c49c1ba6b4028e1a5e6"
+    },
+    "NootedRed/VCNQueueDrain.hpp": {
+      "gitBlob": "51b326527e8bfce36c5b80b8ccfb9f6235609d37",
+      "sha256": "2deb588ffcb273a7b51cc054fb24a6b11d217d3a5137366af2ecbf6e6ddc9602"
+    },
+    "NootedRed/VP9DefaultProbs.hpp": {
+      "gitBlob": "5efbb32ab7c9f619734f60f03d279ac8f86c3e13",
+      "sha256": "1c2745e484af68a2eeba1064f4ae31c7d59ff20889b6f9b6c923e0c04ce914ba"
+    },
+    "NootedRed/VP9Message.hpp": {
+      "gitBlob": "348701faea6859546f712fd94a13799382a6a185",
+      "sha256": "4febb89c7e976a984d71a79e569e313425ad67f01cc1961023053a3113ffbb89"
+    },
+    "NootedRed/VP9Probe.hpp": {
+      "gitBlob": "16b32f1dbc123815bf79ae5ad3166c4c706530d2",
+      "sha256": "fb5448e82527799220215f1394f8753333f9286f06b043c7d4af0509b4b78c58"
+    },
+    "NootedRed/VPF/CapabilityState.hpp": {
+      "gitBlob": "69cbce61ad0c3a41393e783d860550e61c0cf16d",
+      "sha256": "49374d815f26de1fe350bcfe6a7a8dc13ec30ffdc217770608097802fb16a518"
+    },
+    "NootedRed/VPF/DependencyPlanner.hpp": {
+      "gitBlob": "be760cc8bbe6395dcd62f654d4eec75ec4fbc0cb",
+      "sha256": "6d63a41c92672bfd9e88c7fbd1f3aeb62736e95a9d65dfdd53791ca4c90734cb"
+    },
+    "NootedRed/VPF/DisplayCapabilityState.hpp": {
+      "gitBlob": "bcc55770c1adb54487c2f1ad8f2679befd7a8118",
+      "sha256": "4aede38e7cc7b00bc162de9745c9e43d27cedf6e7494bdd785d6da994429d535"
+    },
+    "NootedRed/VPF/DisplayDependencyPlanner.hpp": {
+      "gitBlob": "a3838266a606c842b30942b65b6650178880062a",
+      "sha256": "6561a41b694dd146cb9226b6be51664473aac34bd8decf2aa7b41a0daff3623b"
+    },
+    "NootedRed/VPF/DisplayManifest.hpp": {
+      "gitBlob": "8f20cc5d9d13aa0f51aa97d3b489d8c1ab70fd67",
+      "sha256": "97aa8caa3e9e7f4c9c289f4d6bfe273b8b211448b01046cae8cc7af9727debfb"
+    },
+    "NootedRed/VPF/DisplayManifestData.hpp": {
+      "gitBlob": "a7a545b49ec95b63aea4da468a28778a7547bf9f",
+      "sha256": "fe9db7b60280528a9c2954f6a316e235791ad9a3e298d99661d6a3518b7dcfbb"
+    },
+    "NootedRed/VPF/DisplayPlan.hpp": {
+      "gitBlob": "591c04002d0918f89e9e768218b0ed28c2bbfeba",
+      "sha256": "5c5132b166c25cf0a2d48d86fd0c9a284359999e66de0e8763f241a5c518b35a"
+    },
+    "NootedRed/VPF/DisplayPlanAdapters.hpp": {
+      "gitBlob": "940308e7591c1a788baa970d5931fd6191ff5128",
+      "sha256": "eb5c60c3e76f981e60ee37eadbba0eb407fd2e331753a6b7c0fb8049db1297cc"
+    },
+    "NootedRed/VPF/DisplayRuntime.hpp": {
+      "gitBlob": "3620cdc599eb8c102f02e6886b2bc1cc3db90b03",
+      "sha256": "94c60fc947880fd587bd42ff1be12bdd167bcfd333f071fd8438dec269827be4"
+    },
+    "NootedRed/VPF/FastResolution.hpp": {
+      "gitBlob": "3f5767c4f45d0da55404715c74eebd276423de6a",
+      "sha256": "3e63f3a1d318857f4e11a58cfd026d89e5ebc726e5b2bb3bb78b0f0985e1a86b"
+    },
+    "NootedRed/VPF/GLManifestData.hpp": {
+      "gitBlob": "4745cbe850613f7f9f2094ccd32ab4e01abaf01b",
+      "sha256": "c4f735ea1d026a563146363b7d680f4095894847c4865760d779100d9e515bb5"
+    },
+    "NootedRed/VPF/MetalTransactionExecutor.hpp": {
+      "gitBlob": "3685393e73ea94cddc2ce20a515fb125f38cedc0",
+      "sha256": "db17db74348da5cf6603d2807fc11c7f9d88f307e4cd344b954cbc190e8936ca"
+    },
+    "NootedRed/VPF/PatchManifest.hpp": {
+      "gitBlob": "8212d80cf64049b139a3734fbf7e056c2cbd6251",
+      "sha256": "2bd2cf73cb89d79859f427e27aa28b8588fd364e89dcb902a20c515aa9526ade"
+    },
+    "NootedRed/VPF/PatchManifestData.hpp": {
+      "gitBlob": "aaf52d4854c64e78e3ca54df3a1a5e26f20e4479",
+      "sha256": "88614ea51853323d1c3a63842b4aefd051388f7c11cdcd4ae13947f2b7106b47"
+    },
+    "NootedRed/VPF/ResolutionDiagnostics.hpp": {
+      "gitBlob": "a6d781c2479b73206d3e163b2a2e67a949923ec5",
+      "sha256": "d1b8eec1944379f99e95c6131d9ffed25ad013ab8fd7c437a11b02bbb54aa362"
+    },
+    "NootedRed/VPF/ResolutionIdentity.hpp": {
+      "gitBlob": "fbb2e96effd57772e515ea1ce5b906eaf54ac3fe",
+      "sha256": "d44dc4d6ded375eb9d098212a4386808eaff8a59330f18adadebdb734385045c"
+    },
+    "NootedRed/VPF/ResolverAdapters.hpp": {
+      "gitBlob": "b8c7b3939f6495dfb62c1f67b864c4bec06bd895",
+      "sha256": "5b8e981380be3fca82d5eca7f8d29b6f7174b3b184829468148366a56fbf6f68"
+    },
+    "NootedRed/VPF/TransactionExecutor.hpp": {
+      "gitBlob": "3bd6dec1ee595a4fe825e86f9ea69fc95ebbd78e",
+      "sha256": "5a41a2a949478d060ce55e6691a5f5db7b93a6921ab100e593973000e3fbb4db"
+    },
+    "NootedRed/VPF/ValidatedPageBackend.hpp": {
+      "gitBlob": "1bad5f50da6766be59caad0ad5369e264d1bdb2d",
+      "sha256": "4d1d1e6f2a348cd49aa7654de94462eb867abd1dc61a6a2edbc55d5c563befcd"
+    },
+    "NootedRed/VPF/VerifiedPatchPlan.hpp": {
+      "gitBlob": "b9c9db0ae03b32bce369db98463c5a1e0c03af09",
+      "sha256": "f21f84aff90a12f02c0af3157dafde7a9956f51af30d58a916a435bd62b5d7d4"
+    },
+    "NootedRed/VPF/VerifiedResolutionCache.hpp": {
+      "gitBlob": "fcc8509ab3a9f8bbdde642cfb1d4b308895ee33c",
+      "sha256": "ebaa8858047f985b947d6ee6ba281436cf513e6df2fcf5a0b98b2a65319cd372"
+    },
+    "NootedRed/X5000.cpp": {
+      "gitBlob": "61d6b82bd31cf1bc769f1ba419f8d6c2e906e871",
+      "sha256": "62232db972fe8a1beb2dffba225be1b44e9161b0c52bba71082cf1410a9216f6"
+    },
+    "NootedRed/X5000.hpp": {
+      "gitBlob": "32196986f78ba7fa2687a387282a6994abed32d1",
+      "sha256": "ff38e7df6c2bc78ee6f10c146ae712308e65eb5cb64e1decaf70b59b0dc4927e"
+    },
+    "NootedRed/X6000FB.cpp": {
+      "gitBlob": "47bf18d19097a553709b7d0b086c1f88c8cf95a1",
+      "sha256": "dafae7b04edede164a3543f9ec29c3ea31f8d82daff1610d3c61703e46795902"
+    },
+    "NootedRed/X6000FB.hpp": {
+      "gitBlob": "2cbb68903812a27ce809e7ad3d5e72efe3a81469",
+      "sha256": "59ade84376e09f0d1ce7ff675e7064ad3fabd2a10eaf0fcd73380be0a609a2f5"
+    },
+    "README.md": {
+      "gitBlob": "7098f2ee26f75eb36cc43ceea5a1cdcea7bc96d2",
+      "sha256": "70ebd2003520557b65a756c48efd719c38b6a9509215eb93ae83499518f85684"
+    },
+    "docs/boot-arguments.md": {
+      "gitBlob": "f6dfd7050a1073ef0f7c02051f3754b91e669084",
+      "sha256": "2bb615af37d005949291d77df6f846a8500c9cb1a6ad3de4b6935461bb8c82c9"
+    },
+    "docs/cache-section-relocation-fix.md": {
+      "gitBlob": "5dfa0ffed1fdb4718ef60ca7f4cea8bb16050e66",
+      "sha256": "9d3319c1374279cc70801def0732b5328e83e0e81d932ed8420d067788aa2f5d"
+    },
+    "docs/dvpf-architecture.md": {
+      "gitBlob": "2477597a6b0a8301c676d8f060616a24f94a6e9e",
+      "sha256": "041cc5eb9e0e133119aa6b705d5d37af6110ee3e2f3d5dcb93a9309ef6a31a35"
+    },
+    "docs/dvpf-baseline.md": {
+      "gitBlob": "d553bc14c5ff7de26857d81c1f2c157ab14e0751",
+      "sha256": "b93b0fd80a721a80b7595fa6c37a68d43c8cb7d26ded49c88ac02a70fa5852d8"
+    },
+    "docs/dvpf-semantic-variants.md": {
+      "gitBlob": "4409e58bf117713a0cfde810edbeaffbf40e37de",
+      "sha256": "c3a600bf3ab55ea96a74c65bee6e58690ac03cdc1fce678c94d0eea0a764087d"
+    },
+    "docs/ec-backlight-comparison.md": {
+      "gitBlob": "86c2d2c91001a5bbbe3f9edf8c3cdb02bdbb4238",
+      "sha256": "e4a80a1699f3d3d2320638547a0d2473dc38ac89da114f3c02f59e09aeee8fc8"
+    },
+    "docs/ec-backlight-handoff.md": {
+      "gitBlob": "0af2df4e12bf4e5a8c2e45003d3ea3be083e9509",
+      "sha256": "c4c7ec3ac008eb47b8f9d6efc46053af25fe1246aef032f3cee801c40f1cdfbf"
+    },
+    "docs/ec-backlight-rewrite.md": {
+      "gitBlob": "49d4f0144ae0b8f2d78437f9b5dacee53d96b8c4",
+      "sha256": "55b44556cf0553edf99aeb8a219620558ee92bde5ec22efd5d2684d44d982974"
+    },
+    "docs/fairplay-psp-compatibility.md": {
+      "gitBlob": "e7e57fab25ef6b19d480a0bac0db244c0aac9161",
+      "sha256": "88c7b0d9e2f6ce9a41e5f499c226fc73fd1b69de3795c6ff028700a20ebbabfc"
+    },
+    "docs/improvement-plan.md": {
+      "gitBlob": "b81a5f029c11661673961da114e29d49d2b11ed7",
+      "sha256": "cd3aa0355c08c9e07b2267e5a61cd0533dbcdd3ee85bfd68f3d16e524208135f"
+    },
+    "docs/kernel-display-evidence.md": {
+      "gitBlob": "c7bc25f7fc7f096a05e834742edfcea5c45ee64c",
+      "sha256": "559cecc0554383ffaacc8d33b222fe98e3dbd8056f8c960a2f24e2023f471eba"
+    },
+    "docs/macos-multi-os-compat.md": {
+      "gitBlob": "4b57a4264e1459f23f225114e0b67ceef303d052",
+      "sha256": "3e093d7d74df3e14cfb8ef993ce524e74139a56c3893e956ee87162f1cea9ece"
+    },
+    "docs/process-filter-fvrc.md": {
+      "gitBlob": "ecc3ba7d776842723a0c53852b5c29d43fca71c1",
+      "sha256": "b483c1b133be56bd94a4eee1e1b818c2545649f179d4b2803c521751101fc979"
+    },
+    "docs/startup-grey-2026-10-28.md": {
+      "gitBlob": "1f98509476c345f4924ef6ba971903e6f9810464",
+      "sha256": "9301ace414ce6c1b6fbb663b994137166d9afe51e0e908e1efa53f0af6b59328"
+    },
+    "docs/user-cache-dynamic.md": {
+      "gitBlob": "5ce5022125a2e880b97ba3257cb09cff9005d825",
+      "sha256": "ac1ca8ce227e57145538c6703603b87bf5e3c1bcb75cc632a4758d62d5382e88"
+    },
+    "docs/vcn.md": {
+      "gitBlob": "7bc485853a08f8a8d0f634a2ed2fcf28eafa39f7",
+      "sha256": "2fbbe7b947cef8865e9867d2059f95124fd295864405e4d0bd52e87f94845d14"
+    },
+    "docs/vcn2-phase1.md": {
+      "gitBlob": "e6347b8541d3436bd59f5181dc012cbf10801eb5",
+      "sha256": "7a83285dde09c8e136cf386830a9de79418c5d943cb1f70250b2e40a94e2cfb5"
+    },
+    "docs/vp9-dynamic.md": {
+      "gitBlob": "0d6779068f2113e3ee7af4b97a5f16986c49d2d4",
+      "sha256": "df877f71623f30639ad26b725d0640464708a973da4223a3b600fa13dcfb2ea7"
+    },
+    "docs/vp9-hw-decode-plan.md": {
+      "gitBlob": "107a173ef270452b7cd96bb48f49c79151b1bdb3",
+      "sha256": "2a052b4bd4cd53d4ae8dd6509279be19ba5208c8d249e1820ef493ebea238839"
+    },
+    "docs/vp9-v0-findings.md": {
+      "gitBlob": "8d8a642ad09ce679d803cc0325adda89049fba32",
+      "sha256": "0ce5c8608e4195f862f169a1437e6ff3cdfb8786d7be98719594733124ded11a"
+    },
+    "docs/vpf-architecture.md": {
+      "gitBlob": "dfdcd9193cb4c9048293ac8e23dbddc2025312f5",
+      "sha256": "a1c1fa2ac6ee0a0ab0cf8fe4dd18cb9bad2f40e9d7f61f524ba8a96c18efe79a"
+    },
+    "docs/vpf-compatibility-matrix.md": {
+      "gitBlob": "6754ae4ad546576469d7e16749a7b5b9b18c4598",
+      "sha256": "cd288a496106217908a994ba775ffd3bf6145dc73d1de3e9a50ceca8fa33153f"
+    },
+    "docs/vpf-validation.md": {
+      "gitBlob": "c53ecfe5d5ae56fa5303523f97b98f4ad79d3d93",
+      "sha256": "fd813c843e576020781a5f568f6f1111fad93091fbb02cbc55cbf2b4e280beac"
+    },
+    "tools/analyze_anchor_frequency.py": {
+      "gitBlob": "58d941a500bf4a28b61a892cd16c680188374866",
+      "sha256": "ce31c9493cb4a4d9ec66ba753551c5268fe1523d0bffbf971a3f2924e7148718"
+    },
+    "tools/audit_video_driver.py": {
+      "gitBlob": "897cc13c3dd75bc0f55daceb5dc8759d38c7eba3",
+      "sha256": "8ea1cdf84ca8ac40055d1b140e9f81ee2d84feabf5ef966f5d522039f678fef4"
+    },
+    "tools/bench_exec_latency.py": {
+      "gitBlob": "7076bcff05b6a1d7369ceb51989b0b4f9ea2c72e",
+      "sha256": "6ffe1d33996cd488045296aff24292905576a7c3933cd54b16e46a2e51a2287a"
+    },
+    "tools/build_cache_section_targets.py": {
+      "gitBlob": "1b575f6486dfb0b6cc90512abcff92a393a3cddc",
+      "sha256": "3188ba2e853707a216e39172fffeea0a30ea07ef8c790f481a6fd1d43c8a3b90"
+    },
+    "tools/build_opengl_patch.py": {
+      "gitBlob": "64bb1566caaf05fa8b7d3f9a02b6d456470f570c",
+      "sha256": "592925d8aeeb594bae28e8d22a15f232b581e63fc06b64d9e88ce77e57a3e652"
+    },
+    "tools/build_sequoia_surface.py": {
+      "gitBlob": "c4e92c4c96e3e5b6fc45e2568a72db664d8fdf02",
+      "sha256": "1f1e1c7cc3fc749656e74284e84df90199eb8f93e193137d913934a99567f137"
+    },
+    "tools/build_surface_sync_patch.py": {
+      "gitBlob": "82da0a4305aaac16ae04b3d41510da40ff6dfec2",
+      "sha256": "d4182babbec51d716838ed2b8490c46738ed019fc8f88c27a89055be5ed64318"
+    },
+    "tools/build_vcn_kernel_patch.py": {
+      "gitBlob": "d8197e289f283240147f875128f777992aa1b4f3",
+      "sha256": "2c7f44a3488d711717df9270e3346848d6d53554638c2ff48214fcd60f2d5ec6"
+    },
+    "tools/build_video_decode_patch.py": {
+      "gitBlob": "ed956018487a57be3f980c963a7a7a74bbdf4658",
+      "sha256": "65b6ffa3bf3b83f6d71a29a11e9daafe052081eb7e0be501423038eae9494e17"
+    },
+    "tools/build_vp9_decode_patch.py": {
+      "gitBlob": "44d9d55c3e774cd26eddb710644ac4ebfdbcf3c9",
+      "sha256": "2a2ccb3193ab958fb4e2b71f412042a37feb3fc1ed583be94f7bbfa2a85f364b"
+    },
+    "tools/build_vt_rdd_candidates.py": {
+      "gitBlob": "420c48044d146e3694a3dfb57448f8b8011a04a5",
+      "sha256": "fdc561ea4da3de1b6b75f70e1dd64634fbfd660e751f2cc4ea0a6cb090aefe7f"
+    },
+    "tools/cache_resolver_data.py": {
+      "gitBlob": "27c55244df9c38c45d7c896d390bd2a47c028cba",
+      "sha256": "886d657377146e2a668b8e7edf0bf1a6824c04f5ed5b20c8a70069c8a2953c04"
+    },
+    "tools/compare_vp9_decode.py": {
+      "gitBlob": "5116ea4189fa9564cb8b7d64bcca96a6657d295a",
+      "sha256": "5cc0b22ecbfdab501baabd639fd12967edefbc357c30424bb1fa74c15276f1ce"
+    },
+    "tools/display_devices.py": {
+      "gitBlob": "c7a0080c18c31f11ada289084a4f7f204dfdfc8e",
+      "sha256": "3ae3b33ca592e265e6eecdb64b38121dad0472bd890ca9f617d2bd04bc13a70a"
+    },
+    "tools/dvpf/compare_display_plan.py": {
+      "gitBlob": "8574b821387b778d7a1dbc7bf10921c460112f5b",
+      "sha256": "d5a07ef1a51323cc19c4b54338990165b590d3ea21a56e53b91cbd16c97b4b9f"
+    },
+    "tools/dvpf/coordinator_probe.cpp": {
+      "gitBlob": "d9dfc33c5856913397dbd87ab0aa29fe7f3f1688",
+      "sha256": "7789f7d2a0f7444c91a00d1fa72852ff29c8aeef4f80fc22bd991494d0b3599f"
+    },
+    "tools/dvpf/display_data.py": {
+      "gitBlob": "c74e18161e257641f52b26aefaa9da889a4917f6",
+      "sha256": "f76055fb8f3f662bb52759bc285c36646eacef2b21ddd7af34725de1106d4af5"
+    },
+    "tools/dvpf/display_plan_dump.py": {
+      "gitBlob": "bd51a78b449fc5c02c77a5ec37090641ee13b015",
+      "sha256": "ea7eee330de5b1807267b21704c7d199f6d01981fac8f7d435d548d6b1730fcd"
+    },
+    "tools/dvpf/display_plan_probe.cpp": {
+      "gitBlob": "3466f8756e3e8ffe3b8e9c2bc21043777b8579b2",
+      "sha256": "b48390dfd1da52afcd845df3dc75bcb29def75da5374b76098f2b9a241ee8cab"
+    },
+    "tools/dvpf/display_schema.py": {
+      "gitBlob": "38f2d955053cde82c1521e90f1ebcde3624ea9c7",
+      "sha256": "d6ccd18b51c38f07bfd84349976c0339446239e7353043493738891da57a52dc"
+    },
+    "tools/dvpf/display_state_probe.cpp": {
+      "gitBlob": "8aa048d1734a88ad329ea58827596389d5522c2a",
+      "sha256": "8b527369ca1c0fecc596c2d30304de207687ebdcc6dadc6ba75b50c3bb4a454d"
+    },
+    "tools/dvpf/fixtures/display-baseline.json": {
+      "gitBlob": "6e79de40194c22f5223f35a1d21451faf5613acf",
+      "sha256": "47d8d45c76346f80a41950a3e23e398f91eea905e6c77942dc4b28778747b60f"
+    },
+    "tools/dvpf/freeze_display_baseline.py": {
+      "gitBlob": "88464f3a84cfa6d7135f3ab8c10367ff488fe94c",
+      "sha256": "3875b1ebfffb756be35bf064c3c72aa983dbb60ff92118da0604e34636fca90f"
+    },
+    "tools/dvpf/generate_display_manifest.py": {
+      "gitBlob": "b714e1f8a97050d213ec1059888d7004cdba46c1",
+      "sha256": "970a967e249f9a647e40a95fe457002145655f0b4c0e7c3a15ddbc2f7cc232fa"
+    },
+    "tools/dvpf/gl_page_adapter_probe.cpp": {
+      "gitBlob": "1f1ac5523f65911a5181f660818937e9a5dcbb37",
+      "sha256": "78e70146a314b17bd64f10855db72a3c64253e170421da7882d19cfe8aa01c15"
+    },
+    "tools/dvpf/metal_transaction_probe.cpp": {
+      "gitBlob": "2ae19ef942f2cd7e0b0b1286115bddcfbf82eec2",
+      "sha256": "3e4f4a8154b86998e1b1a575bcea20288fe09207871e37e4ad1bff84a19bb272"
+    },
+    "tools/fetch_vp9_mesa.sh": {
+      "gitBlob": "6aea05b2d32f44f65b07ef055e357206a210f6ea",
+      "sha256": "a4212e7adba3c814ed3591fe4e3c62052808fb73b5704807bcd52fefdac64535"
+    },
+    "tools/fixtures/coordinator-inactive.hpp": {
+      "gitBlob": "157f463f3abcdc598b41d2fec80e1daf0dd8e0c7",
+      "sha256": "d8ac26afeeb295abada774c0f2233686e89221a036f23a2ce35250be63c1a48c"
+    },
+    "tools/fixtures/ec-backlight-service.cpp.in": {
+      "gitBlob": "ccbc720d76e0d489e74f54fefea14dfc7b7010ef",
+      "sha256": "ec23a9a0edeefc708c8fb3a2d7c87aaaee60fc233d1f587cbce7d17c44c46f90"
+    },
+    "tools/fixtures/fairplay-entitlement.hpp.in": {
+      "gitBlob": "93f12c17b1611cc804d4f5a0ecb1365e257387c3",
+      "sha256": "bed4186bf8af8efbfd51146ce9316c71f0012b339b182aad236d41503f70c60c"
+    },
+    "tools/fixtures/legacy-compat.json": {
+      "gitBlob": "56b8d4c55ffa6255a1c9c7eadfe8c516ca01167a",
+      "sha256": "c59c3925a90a17da3b25c3cebf9ed34932ff856e2041c0e2a415953f3000ff21"
+    },
+    "tools/fixtures/metal-dynamic-fixture.hpp": {
+      "gitBlob": "e5c2415d7e70c17b0b1ed617f91e1da72ba8a32d",
+      "sha256": "faab2473d5b5d79ea74937f856761de8c701e47e86e7cbf66274a404ca110708"
+    },
+    "tools/fixtures/opengl-compat.json": {
+      "gitBlob": "103bad9dc0d0ca96d010b8f377fa7ce478f825b1",
+      "sha256": "cbe418db23e8192a25378ff522424f0e370e8e38482c0476279a222afc0e15ff"
+    },
+    "tools/fixtures/opengl-topology.hpp": {
+      "gitBlob": "da166f6d5de887c482578388175e42e4f4778c36",
+      "sha256": "7a3ae867a9e3a9f3fd54cd71082f5c41d096e9f6aa1b8d67ab4616b94821d291"
+    },
+    "tools/fixtures/sequoia-compat.json": {
+      "gitBlob": "a40bce39e092383c1c3019182e077708b3084500",
+      "sha256": "53b8306441c64d2b121303e473aca0c1b98382036de4e6a3882628fc1173dfed"
+    },
+    "tools/fixtures/sequoia-surface-15.8.1.json": {
+      "gitBlob": "bddb687fdf6805fbcf5b38046ade0af8110701a3",
+      "sha256": "66ccd5c98233440e547e6bdd00c795a7c2021455601ea80d3df74a66a1001d69"
+    },
+    "tools/fixtures/sequoia-surface-15.8.3.json": {
+      "gitBlob": "9ff709b452e7be3a135f4ba03256ecee682a87a3",
+      "sha256": "47f1aba0a67ab045af9d08eaef9e8c6befd449b7ed6cef39312b30ed40559736"
+    },
+    "tools/fixtures/sequoia-video-15.8.3.json": {
+      "gitBlob": "493651303ced6bde55a1ac447cd1938e4033bd21",
+      "sha256": "205dbacd1ae6f2ab4d7b6efb3e5f1284c12bbf22a9384c2602ebadaff15dba69"
+    },
+    "tools/fixtures/sonoma-compat.json": {
+      "gitBlob": "a0ac0c9cacbd00cf719d990cb8a8ddbb604f7c47",
+      "sha256": "65ef10c534c7a3c7b5bdc2593f72f132b16f37ac19f1573be47ffb2481dd3ae9"
+    },
+    "tools/fixtures/user-cache-dynamic.hpp": {
+      "gitBlob": "957890b74003e17a5b49d19ab25987d529383072",
+      "sha256": "9c3d0e01546bef3591a9d2c1d69ef82b03290f0f59c0fe7121c830dd7512b21a"
+    },
+    "tools/fixtures/vcn-addr-profile.cpp.in": {
+      "gitBlob": "b0c58793213dae3cdb10ba0e16819e51f26175f1",
+      "sha256": "32c2d8f5297e735ae985aa9711126084f01088dc4f53ac9af9f26576cbbdaa0c"
+    },
+    "tools/fixtures/vcn-encode-native.cpp": {
+      "gitBlob": "50a9b0e163f322190c9ced2ee862274c09bd0b0d",
+      "sha256": "c4e3a5514fefb42b1493bcc487367d93593dd890bac1a6d30a98884cda796dbd"
+    },
+    "tools/fixtures/vcn-gva-choice.cpp": {
+      "gitBlob": "9a53200f5e1668fea3417aedfbdba8cca5152096",
+      "sha256": "9a3797dc7f833f008961d847ab6e12de8caf6dd905c8a7065481498793d92245"
+    },
+    "tools/fixtures/vcn-idle-calls.cpp": {
+      "gitBlob": "da7e734908614710afbf5b992c1da8f2f4ee655b",
+      "sha256": "dd589617dae3078078ef24e96b6a855d10ef56149b97c24a54a10bbe984c1ef3"
+    },
+    "tools/fixtures/vcn-native-load.cpp.in": {
+      "gitBlob": "5ccdd82ecbc86ded379bb43caf9efff2e0549a31",
+      "sha256": "7f2c9db068ddb393550bc20d78a25603bed2a09efde1140d71f106b57cd10d0f"
+    },
+    "tools/fixtures/vcn-user-bridge.cpp.in": {
+      "gitBlob": "3332a6483de659d9812dec8ea7126104a92b3fd1",
+      "sha256": "62ec32578f1f98f33d16cc3d1d31a2b1450dba40ec6697f040e00c3144ebac2c"
+    },
+    "tools/fixtures/vp9-backend-harness.cpp": {
+      "gitBlob": "239c450ca7e5f41579ae46acb19b484920eb10b2",
+      "sha256": "a8b02e855d563e04ceb6196064986831d58941062ee0905d54136242fa0ed946"
+    },
+    "tools/fixtures/vp9-cache-dynamic.hpp": {
+      "gitBlob": "7d6afa80efeef5a717da1ccecd7eb9593df80dc9",
+      "sha256": "4aedec07551d02bd6ea6611bcdb2dde0829226da591ace3817a7d40e13a24978"
+    },
+    "tools/fixtures/vp9-mesa-ref.c.in": {
+      "gitBlob": "eb00f3345e26df41da2f26be275481cc4edbf772",
+      "sha256": "51ad2fcb27937960b863933b820e780e638f7d08cd74b925d531ae7193b14b9b"
+    },
+    "tools/fixtures/vp9-parser.cpp": {
+      "gitBlob": "1dbcd192294e2b1929bcc0c3aaa57ad5638aab6e",
+      "sha256": "96dc50c0dec6441d25ab682abd468ff4519c6ce1714c0e061a04cd2f697735d3"
+    },
+    "tools/fixtures/vp9-va.h": {
+      "gitBlob": "12b210105680e92101b25e0938852e5cc7db9694",
+      "sha256": "bb65869d57c208908344f8cbce35b948a29d4ff3c42e083c35a5c302c8e118fb"
+    },
+    "tools/fixtures/vpf-lifecycle-bridge.cpp.in": {
+      "gitBlob": "82a289b923e8bd942a183508042724169478c0a1",
+      "sha256": "d2e34094e69f24f82a7142f158ec32b49221c92619ac2641a59d7d942780955e"
+    },
+    "tools/fixtures/vt-decoder-admission-live.mm": {
+      "gitBlob": "4910ca77eb21db8bfae2b623b86f31759026eca7",
+      "sha256": "e8c9cb789ec5c248508906ed591d545cad808670a66cc26d7cecb7e0da65e809"
+    },
+    "tools/fixtures/vt-decoder-admission.cpp": {
+      "gitBlob": "7903903a1c83dfb784174e54d85b8eb3d22e1f7a",
+      "sha256": "eff3d4ddd8e82fa00d48a4b91ffea1290044f6fd1fb1b40a364d86f2133d7fdd"
+    },
+    "tools/import_legacy_compat.py": {
+      "gitBlob": "fd4468ca057828a5247382b378a048e605f07510",
+      "sha256": "c224afd9a8dfc3874f30ec507c1c70f3d4d217687b4fb152f871c2dc8569b822"
+    },
+    "tools/kext_binary.py": {
+      "gitBlob": "29a74467528c148cb0aa4922f8dc12d255212d95",
+      "sha256": "8a668e97255250891347c2b0a488482c1c7bab78f4e091f09b4a21d464bccefe"
+    },
+    "tools/legacy_cp_factory.py": {
+      "gitBlob": "0caf1ba7738cfad84e01cb0968c9cddb6dbbae53",
+      "sha256": "ab8e94877e88b5002e434145cc5e125c947bd2ff12a068b9ec1ec62241ff5099"
+    },
+    "tools/metal_cache.py": {
+      "gitBlob": "4b2f94b50ca44c841c76201731eb522d0fb5c281",
+      "sha256": "eca36c8d49812bf91cb8af6a3efa7fb36c5789f154d1844750811037c891d8cb"
+    },
+    "tools/monitor_vp9_browser.py": {
+      "gitBlob": "00f71b9775dee3d8af987ce2bd144e55c81f5cdc",
+      "sha256": "5461e373e078028f1e0d083552c6179b28d5cc17f1ec2e037c7f8bac3621e13f"
+    },
+    "tools/patch_payloads.py": {
+      "gitBlob": "c4de71140b2d9036a296ffb7c501b1bdcb9ee3b4",
+      "sha256": "eb6fb92fdc893413341de74ad09f1920e6ca7963f9c037e6ba80e1a24c7325ab"
+    },
+    "tools/pci_patch_data.py": {
+      "gitBlob": "22447fdbc9e3a1c8cbd21e1b42d0662709c0b035",
+      "sha256": "b95f796aa9b1b080527068d8a2dc5b03a1607de5eb1c7e0ec450d92adfadbdd7"
+    },
+    "tools/probe_shared_region_latency.c": {
+      "gitBlob": "5e68af1ed3d11487e3ba15dd2f88067d3b1b9d2b",
+      "sha256": "f825fc5bcb7e82fb6729254106598f6e4ca585c3c543447053f868604470028f"
+    },
+    "tools/probe_vp9_decode.m": {
+      "gitBlob": "5b60032485d0003a8a33d2bcd5f5d7d99da6622e",
+      "sha256": "0994f055cd84190a69dbe9895e1894705188a1410315e56076dafcbbebac2af3"
+    },
+    "tools/probe_vp9_videotoolbox.m": {
+      "gitBlob": "ddcf475c53feb09541b9be98cfee6df64d47a51d",
+      "sha256": "0f754b45046b03f4bc767308d522f50dada90c929b403b581c587f31ff12887e"
+    },
+    "tools/refresh_video_encode_data.py": {
+      "gitBlob": "d5b4040aa36f50be41c74fc509d51f5756c1617d",
+      "sha256": "d0cdb4fa09ef257eae45e0e6367c281d983d0ef989081e2b1612c01e1904e766"
+    },
+    "tools/run_video_decode_test.py": {
+      "gitBlob": "c685dda51d61fc9d7bcdc742c5fab616d37aa4fd",
+      "sha256": "80122f711ac72a502ab729a9277eb9f51f2f452883c33b77971af8dfb1e81b94"
+    },
+    "tools/run_video_encode_test.py": {
+      "gitBlob": "fd5f79d1f26b8e0f32d9a6fa43007773728c4b13",
+      "sha256": "36bb40db0a2a1264e57b6615e22a857bf66bd375116e940898cce5b1d94ab02a"
+    },
+    "tools/surface_sync_srd_shared_init.s": {
+      "gitBlob": "87a9c5cce5e3a304119c4cd649b74ea1c79aedbf",
+      "sha256": "b42304e7fdad239571a41131474e7972cf3961f5ae56a29a9cacb848e190372b"
+    },
+    "tools/test_cache_metadata.py": {
+      "gitBlob": "b49a3a2c3c1d2713fc1aabf134fdecae05ed3485",
+      "sha256": "d5400fc1c52490257401e16f45752bd0260c4249021a74bcdb7f6784421dded4"
+    },
+    "tools/test_cache_resolver_reference.py": {
+      "gitBlob": "19505bc66c68f609c2e128572757ae915d47c061",
+      "sha256": "3818ccf663848cdfe9a6cbb559d821ca81ed8af2d016c67219a25386ef2ee49d"
+    },
+    "tools/test_cache_scan.py": {
+      "gitBlob": "3fc9e6537eba73173f7053cb52227b35aea9d950",
+      "sha256": "f38f67fae43821e96069232728694646449600e7a09fcbac5bb4a2e723ce149f"
+    },
+    "tools/test_cache_scan_anchor.py": {
+      "gitBlob": "0d110860b2f4c7fdb19527ec64af6131f60fc195",
+      "sha256": "53597d904150aa6665b89c4ba343a3d2e594cd920970d6fb29a49dfa0248ce21"
+    },
+    "tools/test_cache_scan_byte.py": {
+      "gitBlob": "0c3f4ec623f1bec90a603c508e4ea95f60e232a5",
+      "sha256": "e03f50f8d81b7d0c5d2ea33f37ceca48765c3cd730c14cbdb22fdbd2ffd6259b"
+    },
+    "tools/test_cache_section_live.py": {
+      "gitBlob": "2c734aa52e21f3b7b9d8f71222a05403f3cab14f",
+      "sha256": "758b9ea761da2631aa944233e43f7b94a2c98d103810f68dd4161905dac7ba03"
+    },
+    "tools/test_cache_section_resolver.py": {
+      "gitBlob": "cb4113b76c7bb3ebccb40363e5d07bbd4076735b",
+      "sha256": "7a7b74eb88b27c06ead31d3c77f0cc407771c1d84a9d03bb60d777173603645e"
+    },
+    "tools/test_compute_vtable.py": {
+      "gitBlob": "7347fefffdfbe6fbee6f14222750f56596861f85",
+      "sha256": "024aa6644a67eb101f6637e06074b2d82f11218f67fa5186eb32c2420a4edc89"
+    },
+    "tools/test_display_baseline.py": {
+      "gitBlob": "4fff13ab99b7306887d9d3a0177c9ef179cc0aee",
+      "sha256": "3302b99f2effa0301cd45962faf82f0232fd940dcd2232adc0dd2124e3853d49"
+    },
+    "tools/test_display_capability_state.py": {
+      "gitBlob": "79970c1fbacf2276405bc9fd706b124264d3af48",
+      "sha256": "16617f919c38cf66ba8bda434eac4640116914651dcd0ca1a75764a0f7f82beb"
+    },
+    "tools/test_display_coordinator_kext.py": {
+      "gitBlob": "152d4106192300136c5db7cf290d9d2168afb82b",
+      "sha256": "59876b00f2c4cb8bdee1b64e621161d247246824039125aa64f0ef1857785234"
+    },
+    "tools/test_display_cross_module_gate.py": {
+      "gitBlob": "57ae97d440d2789d7d95dd7f5891c8708bffaf7b",
+      "sha256": "6d3f6b31b1501d8e46a65fb13cb6264a76850f42a529bae82cea060b7bd1fc66"
+    },
+    "tools/test_display_manifest.py": {
+      "gitBlob": "ba3ccaaa79ff1c2c0d333915f84af18b682a90c6",
+      "sha256": "82e0e182db28b99997366d45fc96f3a755f7cf5b8c071bfc9b4491864633d7ef"
+    },
+    "tools/test_display_plan_equivalence.py": {
+      "gitBlob": "eeff5e74ab9c1cd1c6ffabbb1fb09d43c76b11b9",
+      "sha256": "7ccd7d6cebf21979138c43389563427d2d15441e4c8b3ba696936e3140246925"
+    },
+    "tools/test_display_transaction_executor.py": {
+      "gitBlob": "838f8c7cce151ebb33c46d33fa5c7b38fb051d3d",
+      "sha256": "febef3a3d7a1e7cd140f1b40327490d57307877f424b3c3bc76933b60ca6a67c"
+    },
+    "tools/test_ec_backlight_binary.py": {
+      "gitBlob": "8278980a5fcbcc65944abb78ba4daee171805405",
+      "sha256": "b6454c99d8d28d9a4f8275f1ef2663be20fa3fdcd55db7998c99eba4bf995fd4"
+    },
+    "tools/test_ec_backlight_service.py": {
+      "gitBlob": "12275af2ba6cce8471ce51d9d1974b2e155a31e7",
+      "sha256": "b21495ff8d9af28df86641ccbba34b607a4f13c2717cf1bd367632625afdb22e"
+    },
+    "tools/test_fvrc_hot_path.py": {
+      "gitBlob": "6f5588f52232c61f7604db5febb270914841c90c",
+      "sha256": "d03bff95b17d1059b88ee9656e45c0404e08677fa820993450f9f4b9152f531f"
+    },
+    "tools/test_fvrc_mapping_probe.py": {
+      "gitBlob": "d2e289721d4bb7b9183da1fe141c4e23b1b5abdf",
+      "sha256": "a84c101971ac1956e5673a9c8cc219e2f72b2ff5026fbf9f544d6602a46daf6a"
+    },
+    "tools/test_fvrc_registry.py": {
+      "gitBlob": "9f547d1c2668a3cf601500cdbf528cdeb9f96b0d",
+      "sha256": "700a079f1c285ea2d230489be51b5b135b981791e35f11ed65607973cdef8b5c"
+    },
+    "tools/test_fvrc_video.py": {
+      "gitBlob": "897a45ba177fe2232ca2934448576ef28ae5cc3d",
+      "sha256": "3ccca18ee4b35da91f615c845ad752359a9edd509302808b2435102faa916ce1"
+    },
+    "tools/test_hardware_profiles.py": {
+      "gitBlob": "c6566ffd514ba590fd1094f5db3f43fa2df3f0f4",
+      "sha256": "d9949743b1dd9eae3e85d606be668d00f69b826cf4cd3d1c97f47db8dfbf0196"
+    },
+    "tools/test_kernel_display_evidence.py": {
+      "gitBlob": "a6baec4b978e947cc66635ce20a44ae92d2d2e8a",
+      "sha256": "90243e9c84c902baefe632c62a640d6863affa11ab6a4dcaab0db6159ee2f21b"
+    },
+    "tools/test_metal_dual_source.m": {
+      "gitBlob": "2b079323712d87b0f28a5771286adf3a6a5c5ddc",
+      "sha256": "96428b421b707fc491ca6156f9e716f61bd41a6639c6efe4fa0089519b3fd054"
+    },
+    "tools/test_metal_topology.py": {
+      "gitBlob": "8203b468237238f2ffdc4a8f25594560ed141c78",
+      "sha256": "2f5c2e37f78f1d1796c838cae8f324edd4b4b6bd4e4a5a0e9be0adb0a21357f2"
+    },
+    "tools/test_metal_topology_25g342.py": {
+      "gitBlob": "0e31884e6eb09cb6e5165e540bc66018761a8a7f",
+      "sha256": "b7f3888a17193ee11eaeaaf841f864ee9fc6beeeb56c0eef64bfb1be806b1bc0"
+    },
+    "tools/test_metal_transfer.mm": {
+      "gitBlob": "65ee06a0a191f2de6ce26508e244c2340f220790",
+      "sha256": "9865d241d755e368fd5e77bb402389b019e5a589f2318e702f0dc96801b7fc47"
+    },
+    "tools/test_multi_os_compat.py": {
+      "gitBlob": "fdf01c2b5a3086d124158a98f70a7f4edd6f2de6",
+      "sha256": "7c68b20ccaae1d988340924a719507183506852409d202b3700c8522f6d3f991"
+    },
+    "tools/test_opengl_bridge.py": {
+      "gitBlob": "f167a79fe38d2e153f33289c4c89ecaa71d5180d",
+      "sha256": "cc6e89ac58c73f2e629cbc518615cce5c84c85e0abb6c24fd6e3dc0cd857974d"
+    },
+    "tools/test_opengl_dynamic.py": {
+      "gitBlob": "aedc8a7cdf2e3a59fc21fa9736bde96ee6e8ef0d",
+      "sha256": "c2b10eb18365f4d1154cd92c16da0a528a74136feced8146c871a015531dc66a"
+    },
+    "tools/test_opengl_native.py": {
+      "gitBlob": "8cc7e00343cc43952ed9bc7883aa10137ac421b9",
+      "sha256": "f3a4f2f84c16e7b1e26d4536d9d470e51f06cd5c985d07b39015e3384b80f16e"
+    },
+    "tools/test_opengl_stack.py": {
+      "gitBlob": "daa8abb892511affd3439b1ad0a671115498022f",
+      "sha256": "7a2efa0a0697c8919565e612dcff8a537aeca75a16741d22be696b5c4593cd39"
+    },
+    "tools/test_patch_profiles.py": {
+      "gitBlob": "0710b4948c6e393305a20ced3c35599373a3424b",
+      "sha256": "bdb56dd5dfd41099282b41ac4b9432c26d9df990863f47605d047883a3d33a14"
+    },
+    "tools/test_phase_timing.py": {
+      "gitBlob": "7daf0d9bc0aa881b30345ca69f49dfa0feee1eae",
+      "sha256": "545a8025f21512b5d5a869489316ed3b4c202d794d92ed87d4a8a32113536860"
+    },
+    "tools/test_process_filter.py": {
+      "gitBlob": "28fab895ebf78c1d0fdad84fda0c390296a472aa",
+      "sha256": "50c28f3bdafa997ebea3b50cc57467b8ac16e346f5451b67406b5ec91e727bfc"
+    },
+    "tools/test_rejected_caches.py": {
+      "gitBlob": "c89d1ce3ebb80411a3cd37c71c66bee092d5c109",
+      "sha256": "443a44f70549cdd4e32ceaa1868eea82dc1a8f18af51de2e790159e6f0e9f4d9"
+    },
+    "tools/test_resolution_diagnostics.py": {
+      "gitBlob": "1f34c79c1c29d4356ce804403ad067d67416886e",
+      "sha256": "0b0e29f8a9e1a14d595d2303353b629739268fe475430e3e74b55f9b6ef30fcd"
+    },
+    "tools/test_sequoia_section_compat.py": {
+      "gitBlob": "37e46eb2fb7f2924f2e614bccad5b17f4678096d",
+      "sha256": "cac4103c3bf7fe2b7e1be1e578f03f350d757e56980f39ba4e77110ab1841fad"
+    },
+    "tools/test_shared_region_hooks.py": {
+      "gitBlob": "bac1cba1b74b3c909ff6417ae32749c34f6d5e62",
+      "sha256": "cf363679ebbefb8fdc159ffccb262fcd5952b18f20b074b2abee07ac405ef913"
+    },
+    "tools/test_surface_sync_patch.py": {
+      "gitBlob": "205b698e33b0c8091c9424a1dca815e5fd3369af",
+      "sha256": "907df40d51041bbf840412e50412769063cf0cf11ea209c4c062fe0fd03b8eba"
+    },
+    "tools/test_user_patch_memory.py": {
+      "gitBlob": "e51551cfe209ec0f39d06240462839141edc2936",
+      "sha256": "eddfd2ee4a2118384b56c3031531a85d17a8cf7f1321aa5633a17af50fa1a490"
+    },
+    "tools/test_vcn_addr_profile.py": {
+      "gitBlob": "9fac455b4df7b97c9874da25da57c73b863342cb",
+      "sha256": "8c3d3395d45f36f6fc3220ee9efe2d9d19dbe2f4ed2a5c92bc8b1c57bc85f5aa"
+    },
+    "tools/test_vcn_candidate.py": {
+      "gitBlob": "f39348df60ae17d4b46942ebd4c46ec69f98b429",
+      "sha256": "3fa5273d9c2da37dc394b223927f1069c922fbb56f28e885795467187274a035"
+    },
+    "tools/test_vcn_cp_factory.py": {
+      "gitBlob": "ad6ae684be2c943ae640370dfb65f1f009319f2b",
+      "sha256": "bcd5b4592c47625f1fb423125d7fd2c75f65cba01a91b35403595f744c41d9d0"
+    },
+    "tools/test_vcn_engine_bridge.py": {
+      "gitBlob": "8fffefd851225f51df9342b2e1613365be09637d",
+      "sha256": "a94bc8ac8f730ed2ed7e8c6f91af4977b342235a6147c446cbb89b366231d3c4"
+    },
+    "tools/test_vcn_gva_choice.py": {
+      "gitBlob": "0b35dfe20e2d95e6e0db19055bbbc2688cbc5ee4",
+      "sha256": "63cc2f03605318415c5d24e3d212a827fa2d64d5b4172c2f86c52b4eb71e8862"
+    },
+    "tools/test_vcn_idle_calls.py": {
+      "gitBlob": "b7c494397829fb50ad135258df4b25c9a2a8eb55",
+      "sha256": "b32b0d6e33c59de046b790d00c830b082412f2525b26d8784ee0489200f4f578"
+    },
+    "tools/test_vcn_kernel_abi.py": {
+      "gitBlob": "90427a2388f544ec33609991220e9ecbdd29a432",
+      "sha256": "9b84cd728348341b9f7fca2b7de593d7d1ab54ec3b280484ad60430bc452f1db"
+    },
+    "tools/test_vcn_kernel_install.py": {
+      "gitBlob": "0e19c4697dc0958d93d06da9dcedfe28423706bb",
+      "sha256": "0184f7b884d0c82b264df67791e40900ea69dcfbbd4a6dd3903c8585d2f21ab1"
+    },
+    "tools/test_vcn_min_on.py": {
+      "gitBlob": "9d97368f8c007a0696c67960c14bd30f04a0a194",
+      "sha256": "b8db93e3dc0123d8b0a5a5f120919eb225a27f9b6705832f50a3a7abfa9549f8"
+    },
+    "tools/test_vcn_native_load.py": {
+      "gitBlob": "36e821dc89528190ef75305a997dd7c1e4fd2cf1",
+      "sha256": "6af3a9c7b2d73d3089802abfca912cb9b0d402e95a0bf6df2f49ac5e4795d833"
+    },
+    "tools/test_vcn_package_dependencies.py": {
+      "gitBlob": "507b65345bd89ec02722301b15466438b0650992",
+      "sha256": "0727a5132c205fdc977483426584dd48c03bde4c0201197df01b672f75409a2a"
+    },
+    "tools/test_vcn_power_trace.py": {
+      "gitBlob": "0e4778220fcbe11a011a52cd2c9a455440f0a068",
+      "sha256": "bdef6566e6d645364353cc9db3be0c96887991daa70e3b8641eac160a5282ed0"
+    },
+    "tools/test_vcn_queue_drain.py": {
+      "gitBlob": "f982566c12b6b17027796ae0d3252c372607d922",
+      "sha256": "08b7bfce3b47f07bb040fecdded88a8e323d89120a13aad8fcda3b1bab464b04"
+    },
+    "tools/test_vcn_stack.py": {
+      "gitBlob": "9ce9138b8c1cc760d2d9fe20c058fa551e019baa",
+      "sha256": "af908ba5a2b38acaaf1d741c9bc2989ed129e0f062bc10a36068389e73fe291e"
+    },
+    "tools/test_vcn_task_gate.py": {
+      "gitBlob": "4735b9a7409a36765935e95073c880c7d09bc800",
+      "sha256": "8ca429969376671f985ccf1abc40a549a6eb1df06447764a3f5fb054ec9cc5cf"
+    },
+    "tools/test_video_cache_dynamic.py": {
+      "gitBlob": "5bb1efc98addab3590dcf6d83ba61f4372b0fed6",
+      "sha256": "2654a96a1169824690623c0db61d1478d75c26b98759ffc773afef4372a9674a"
+    },
+    "tools/test_video_decode.m": {
+      "gitBlob": "da0ad5c1609d83e87dc043eb0dbf29a2de54c33a",
+      "sha256": "dd3d5e36b2c7c1594b2c252e799fcc0b9c9bb9d69c39753a0dfd19fda990219d"
+    },
+    "tools/test_video_driver_identify.py": {
+      "gitBlob": "4c9a86500975407e0f739fdbfd9f7c4304b8d882",
+      "sha256": "7ae2193ee0a07cafcba9da70c12068a29833ad163334e8cda404f50c70b377f0"
+    },
+    "tools/test_video_encode.m": {
+      "gitBlob": "9dcae863f9a0d62cc86699aac4ef9c789c35f2cd",
+      "sha256": "bc6e411fb0011c7f298cd9dfb747e24046fe3ec8485fc0a3f3e2239e36f06d8c"
+    },
+    "tools/test_video_encode_main10_patch.py": {
+      "gitBlob": "a4ab1089fcca510e95341de32b0194759f5830d9",
+      "sha256": "dc4aa40987d92b65bf1aebb34e434d75202e588f5d714673a781965886edad04"
+    },
+    "tools/test_video_encode_patch.py": {
+      "gitBlob": "880028b42d502108f0fbd4e44328748e4e59ce62",
+      "sha256": "d8114feec14ae198fc3c8c6c8fff2e32ea3819e01194b1c5922ee1cd5e678f27"
+    },
+    "tools/test_video_encode_runner.py": {
+      "gitBlob": "608c286b404b163b615ac4f16f74e871a206d332",
+      "sha256": "2f8c0550c8370fc11a500bc2d0139e61c11e069a96d949eb83fe5a41acfb6401"
+    },
+    "tools/test_video_ledger_pressure.py": {
+      "gitBlob": "8a981408f8ed82625f2d12bde12c41ed89bbdc25",
+      "sha256": "80f160520becb7ca7f03b580612a9daf3d1883cc91d40838b453bad59fab29e6"
+    },
+    "tools/test_video_main10.py": {
+      "gitBlob": "9486d5fd7b0f81735b332a550a0f556d66f0eca0",
+      "sha256": "94e26fb1534280010b7ce56ade256199bc2246bb3025ff8054862bd044f42e34"
+    },
+    "tools/test_vm_region_query.py": {
+      "gitBlob": "7f002deb37476476b8582bca3bcee162d535fbf2",
+      "sha256": "a65d783476f90a92a4a932f819c739bfdad4f0e3744a1a27b931c6a19a82042a"
+    },
+    "tools/test_vp9_backend.py": {
+      "gitBlob": "2a4cdaf7bfe4dcce75c2a6754a62db5c928c0d6c",
+      "sha256": "f3b383ae77f31c957d190def7123500d49cd5cfd3179cbad84fc1e571caf34f2"
+    },
+    "tools/test_vp9_compare.py": {
+      "gitBlob": "9d33ffe8b51449fa468bf509850e540740814f33",
+      "sha256": "beb937659718b5380124814e1011198f6a1552eaefb4725657943a1e87bf387f"
+    },
+    "tools/test_vp9_dynamic.py": {
+      "gitBlob": "cd205b0f28a58ea6834244d6f15d3687d5815d04",
+      "sha256": "498d24cac92369371c68d37cd42897a2dd1ba92d0ab1b18fc50de2be6dcb84ac"
+    },
+    "tools/test_vp9_message.py": {
+      "gitBlob": "2fb9e6e75d78ceb9b96cfba982a77403acd0a443",
+      "sha256": "41223993da7a7f3afcd00e7008ca212060a61d31e050728ba4c09e15346500fd"
+    },
+    "tools/test_vp9_parser.py": {
+      "gitBlob": "4fdd3a3a2cd2e4cfd817bb07f270d481420536be",
+      "sha256": "b7bc0e487fec234eec8f3493aa65eff78df9a8b8da36eed10d77eb52930c1791"
+    },
+    "tools/test_vp9_probe.py": {
+      "gitBlob": "1b89cc348a2e72366e33d32a36059f65ec042fdb",
+      "sha256": "c13ec77bc400f085f77f6a2f0a60e56cbe55aa0b9baea5ea5cd5f6cb1c7b4458"
+    },
+    "tools/test_vp9_resolver_live.py": {
+      "gitBlob": "421928882626501113a6c5e45083a63f14f5b7d4",
+      "sha256": "0e0b9b04296bd1805c258591eb4d9a1df883e9fc45bd3441ab7415b71e3ee2d9"
+    },
+    "tools/test_vpf_baseline.py": {
+      "gitBlob": "e527093f5f5a946cb5dd3417f0d5e9901a867446",
+      "sha256": "308e553ff447d131c2b65c88e0dda23ea2ba2a0d0f2f63b8234fb1518e0f9738"
+    },
+    "tools/test_vpf_display_semantic_variants.py": {
+      "gitBlob": "cf9547e82e3e912721e34ea36c53064c30a69bf9",
+      "sha256": "47ac42f58a45e0ef4b3648561d9854585514cd9e989039f4fd61f6d39b63b616"
+    },
+    "tools/test_vpf_feature_state.py": {
+      "gitBlob": "d212e703939d3b02941e5f231bc232ab7be3580b",
+      "sha256": "5e708b7c88f6058ecebee869032c720a415e916b36efe62a83c11e97b34adfd0"
+    },
+    "tools/test_vpf_gl_dynamic_variants.py": {
+      "gitBlob": "ae69e4965adab8f46feb87fe7432b615d6bc9999",
+      "sha256": "25eed4a368b4d55602a5119c87ed0e5ef7975d786e8901655c5d23eb2ee0249b"
+    },
+    "tools/test_vpf_gl_mounted_evidence.py": {
+      "gitBlob": "501af5581d2f17fae41f13a395e8ebc1d65de7f4",
+      "sha256": "e5ae4e59eadf0c3c75483f742bb50792f3fbc0cdce2aa2f7f258bd4acc8144c2"
+    },
+    "tools/test_vpf_gl_page_adapter.py": {
+      "gitBlob": "6b1d7afd22ad795ded5654e50b2d69bb4bde1071",
+      "sha256": "3e19a2037072d92962460677059b9ef4525bafc2b829e30018b9419f917abcfc"
+    },
+    "tools/test_vpf_lifecycle.py": {
+      "gitBlob": "a2bde19080d69cf30508b79add6f7ec7812bc57b",
+      "sha256": "0cf3a76f396c203879dab1e59fa4854d976234f8a511e662243a8e7294df624a"
+    },
+    "tools/test_vpf_manifest.py": {
+      "gitBlob": "d2eaadecee98e0fe429c26ce9a7b4cae95c8e3ae",
+      "sha256": "ae6c72fe8955e73d3d3a6a452ab10cadbc95016fe0353773815629a2fc34b495"
+    },
+    "tools/test_vpf_patch_audit.py": {
+      "gitBlob": "344aad2170831055ad7d218902df7abdaff8ce5f",
+      "sha256": "5ca141e9ebcd8e5f9aa3227b2039a5c006a2669219d02587bd141ecfdc70fcb6"
+    },
+    "tools/test_vpf_plan.py": {
+      "gitBlob": "2332b60086e18216df6efb8bf55fab0fddcbbb30",
+      "sha256": "cce7cdd7cb30ebf3c0e17ad22eb0746e681342b80047c9237fcb13390a6c4be1"
+    },
+    "tools/test_vpf_semantic_variants.py": {
+      "gitBlob": "20292db9fa5ff80695c9fc116522cda9b6b72bee",
+      "sha256": "827c8d8335e6add686031b98b11484e3fb860229f0e217b6cf46b5e105b3dace"
+    },
+    "tools/test_vpf_transaction.py": {
+      "gitBlob": "2b68882e2484654c4aa823d2737f4c988701ae4e",
+      "sha256": "4dec4e70f139448004795ced2d2ff38884f3016db2885f16bec43ff9cbd82396"
+    },
+    "tools/test_vpf_video_equivalence.py": {
+      "gitBlob": "3cb3d048a702306e8e1aeba84b27ce59e0b50b23",
+      "sha256": "185fa2ba72965212bdf9d7c847d2727bfd1dd97b9920ef141d9e07e376311e89"
+    },
+    "tools/test_vpf_video_retirement.py": {
+      "gitBlob": "0e0bfc33d6fc5076a9cf62de85a9625228c3f82c",
+      "sha256": "1f610fe4fdce2b2f327e1657f7b9a55ec20a034311009641411f059477afac0c"
+    },
+    "tools/test_vt_decoder_admission.py": {
+      "gitBlob": "c4938f1c9c713b54854ac50323c15c39ebd1be2f",
+      "sha256": "a0e5e4916d6a7d3c9cd7061374177362534b13e2fcc2955a5d4e412769db209a"
+    },
+    "tools/user_patch_memory_harness.py": {
+      "gitBlob": "4df33d97fbccda1f88a277b426d66e00f2aea98d",
+      "sha256": "46ddb67f45dd49ab56e921095dbad429f63745175ee5f6c703cc8f3dfeb950c6"
+    },
+    "tools/vcn_capabilities.py": {
+      "gitBlob": "356fa07ce36b17305183a453246e5a3f88ae1a0c",
+      "sha256": "6076721dc858433bba23173200366d0a3686ce8eca05bcc03b4e35125f126e56"
+    },
+    "tools/video_addr_convert.s": {
+      "gitBlob": "48da888e14e616b2f1bd418c9aa37dae1336228c",
+      "sha256": "854a1e56c084763b1794f238f6e4a75cf4852ca3eb9ef5bdcba56530a0d521c4"
+    },
+    "tools/video_encode_params.s": {
+      "gitBlob": "68af4522f1d15d726629f3625cbc7f52c33d5079",
+      "sha256": "4b07910e9f0b036ec35eac63b95d1859cdaa4907ce225a3c2a87e80fc4d045e2"
+    },
+    "tools/vp9_backend/VP9Backend.cpp": {
+      "gitBlob": "3507899ec3bbf04b12c98d339e660e2aaa5e58cf",
+      "sha256": "e2631fbce02c656d98f3526b7f84e55ad048d7b149e68803ec48b6179b189219"
+    },
+    "tools/vpf/analyze_display_variants.py": {
+      "gitBlob": "9016ace1b075272faab95467ba4f0603b7b24fd4",
+      "sha256": "7b2d181b25f423758da3d93b852de38c29b93b599a91cdd90ef470941484e0d9"
+    },
+    "tools/vpf/analyze_semantic_variants.py": {
+      "gitBlob": "6e80882730c1936a2fac0ef5c2be039edee203d1",
+      "sha256": "844e748a873c2f7850a76cb2cfe80e5397c39ce59b9c18277a10da7bfa141d69"
+    },
+    "tools/vpf/audit_patch_sites.py": {
+      "gitBlob": "32e14c9dd5db8d59f81d07950b25a14771521cca",
+      "sha256": "be627d66a10a1f60174b2230cdabf1d7ae61fb9d4fc4e0b7034ff3a626abd2b5"
+    },
+    "tools/vpf/build_gl_evidence.py": {
+      "gitBlob": "9d78582aee644ca5796e7e963ce45ea34cd318c7",
+      "sha256": "63d8f97b22f422ca94ce6e2168dd40ebcd391d27c0cb1a587ca0ee6ba2f96fb1"
+    },
+    "tools/vpf/compare_plan.py": {
+      "gitBlob": "95b48de1d4be39966b686a083df89635806fb8ad",
+      "sha256": "9bee9c41f467e60f9e6c2c4df08d4cee8f0016512c448c7bbecb3cd4d1fd5a5e"
+    },
+    "tools/vpf/cppdata.py": {
+      "gitBlob": "01d17c622ae1810b7e0c29d443bd024fc9b316e5",
+      "sha256": "931db322f76a8a3019d746573df2b873478c6df7bf235afae3245596ef99886b"
+    },
+    "tools/vpf/display_semantics.py": {
+      "gitBlob": "09d83e07017c355286c5551a19073fd85f5d2d52",
+      "sha256": "62bc0b0ddbcb0e55ff079b10e6e4e150e5e936875d79e1b1df19c2944cf8ae87"
+    },
+    "tools/vpf/fixtures/baseline.json": {
+      "gitBlob": "4287e160055b8bf3d67c5ae15269a961b631ce48",
+      "sha256": "3c6c867d3e131cb1cdeb6f01cc5df40ddf26da08b54f9b19aa2ca6675fbdaa59"
+    },
+    "tools/vpf/freeze_baseline.py": {
+      "gitBlob": "c3f7f3b256242f39dff80f14adf62fdf6a92cf11",
+      "sha256": "64b1171266ecb68c01c3011317e30a046d1306a44c31ea44b9428f9679d7f393"
+    },
+    "tools/vpf/generate_manifest.py": {
+      "gitBlob": "b8faffa995b797c352f67950ccccac39b5c8c23f",
+      "sha256": "0eaf467eb0b7bae391d6f7dd62e58bc1526e24477af2f30d7056d5ba55f191d3"
+    },
+    "tools/vpf/gl_dynamic_variants_probe.cpp": {
+      "gitBlob": "ff3f353d6e2aa21fcc8a2d3964b932bdb62452f8",
+      "sha256": "0a9928a7364122975b66fe5656b29dcf9dc6fe380a1ad82b6434e2649b0f89c7"
+    },
+    "tools/vpf/gl_evidence.py": {
+      "gitBlob": "b16654b0d4a0366adc0a20ea6e3ed839a9824e3c",
+      "sha256": "3f374b5261ab5b26a17ae44b1a37e888c8cf3eac2ab70d4d80f18a8b39ef300b"
+    },
+    "tools/vpf/hardware_baseline.py": {
+      "gitBlob": "41a860423c0312b5e657f865ed778ea87b7ff788",
+      "sha256": "3c194ec69a7e797ac93053baab532e49c7db56bf87f49902fba6570c8c38f4dd"
+    },
+    "tools/vpf/lifecycle_probe.cpp": {
+      "gitBlob": "2e10975bd3923f3b5fcfbb2459449f5ef42347a2",
+      "sha256": "62c62af26913c6906e73292782d33963c02878ca6fc1f1f09f73a6b174dc82b0"
+    },
+    "tools/vpf/plan_dump.py": {
+      "gitBlob": "2f4158a758f530bb48ddafdd3c77d38fbc439b1c",
+      "sha256": "c87c6eb5615606ecf1304fef38418cb63cd5cae0835fe8f5d9aeec7773b998f1"
+    },
+    "tools/vpf/plan_probe.cpp": {
+      "gitBlob": "a516a998bff476f0ded8c7b9d171c2f01d00fd37",
+      "sha256": "4bb15ce6f0b9945bce1b7068d0bd05088c055e55561816b80c477972788cbc66"
+    },
+    "tools/vpf/planner_probe.cpp": {
+      "gitBlob": "2eecadcbf3b3466ddccd4dc54d5a3b3102951d9f",
+      "sha256": "2393509efe91e638d5ec9f770eeb8b3ea5f0daa217197ea31411541ffad42888"
+    },
+    "tools/vpf/schema.py": {
+      "gitBlob": "74ff93132907c19f651a6591b69dc089a4b4cb28",
+      "sha256": "ee43ed19f3b4f8f0d4efb1fe59a7a7e20281786ee9f84d659b0fdb8f3f6cdbc7"
+    },
+    "tools/vpf/semantic_variants.py": {
+      "gitBlob": "ce6e7cc60d06fb5f54d5d1c7fa6f984935354f2c",
+      "sha256": "ad220310038adac09997dbf8f5937bdc504d5bf48c2d15140b2b782074f03807"
+    },
+    "tools/vpf/transaction_probe.cpp": {
+      "gitBlob": "08ea8c5411c76b77bfa4f13a42d123e5e8b38a8c",
+      "sha256": "4901519a8e411686dc9bcf01492b7b69b5c1217504382102cda201456ca07f59"
+    },
+    "tools/vpf/validate_manifest.py": {
+      "gitBlob": "5338083f7be94deaa220fdea44e5f976079bddaa",
+      "sha256": "39599f9ff2b8dc28fcb46b6d0df7e43f9a9baeb33cf1a3b53628c5cdad11d61e"
+    },
+    "tools/vpf/video_legacy_probe.cpp": {
+      "gitBlob": "14a98d0883d5511bbf9db2f5bf07d3ff14cea80c",
+      "sha256": "d6b322dea8f44e372e7f55bed7563f1e98e825fa2cee6a6e2fb610c5e7c8ce6f"
+    },
+    "tools/vpf/x86_disasm.py": {
+      "gitBlob": "972a247c98cbda2f0461130276c393a2ff3d2d12",
+      "sha256": "8bbfc544446a629001cb82044410a2b828f5b98207ca91bc8e2f957dd2e9043b"
+    },
+    "tools/vt_decoder_selection.py": {
+      "gitBlob": "b4d683fd23a71f6388c7dc4d24f2651e038bbb9d",
+      "sha256": "9b87cdff0ab867e3bd708e79272c1995cf0fe7371b78d851b17b9f7f8669e7ed"
+    },
+    "tools/vt_rdd_candidates.s": {
+      "gitBlob": "cba2cf684289de34251e7b73ce9d91f5b503569d",
+      "sha256": "91c28b763e92f47f32869af25bfefed79a7bead7ce79a58fd38724177617f9bf"
+    }
+  },
+  "externalFirmware": {
+    "NootedRed/Firmware/atidmcub_rn.dat": {
+      "gitBlob": "7e5a67235d21d9a18c7a291b44bd0516ed81f8b0",
+      "sha256": "abae8bdc0d3c12d315c12e140279f0f0d7be1b4b779fecdf32e2d6042ae0628d"
+    },
+    "NootedRed/Firmware/ativvaxy_nv.dat": {
+      "gitBlob": "6360e1bc22008359399085045625e0243b90f86b",
+      "sha256": "bb7833d842fd19f08d1087c96121b6fc501506762855bc6895e9fcd3ee711668"
+    },
+    "NootedRed/Firmware/ativvaxy_rv.dat": {
+      "gitBlob": "8968d87ab77b887b8be064f6e52721e4e5f773ba",
+      "sha256": "4e6cf26992678e7a6b633990eb8197a76aa0e4b21d4b66d0581d6ad5c7461bd4"
+    },
+    "NootedRed/Firmware/dmcu_eram_dcn10_abm_2_1.bin": {
+      "gitBlob": "ac947bb80ac4c86f5ca2bd3dd0c09864928cd312",
+      "sha256": "cb0c888d9d3a374210ae425dcaefa8a68ea9d22c1b70148916ce5521521bb7ed"
+    },
+    "NootedRed/Firmware/dmcu_eram_dcn10_abm_2_2.bin": {
+      "gitBlob": "7d91c95acda02333ae3763fda8cf6225a00e3bb9",
+      "sha256": "70246c00c4e587beb79487de09629cf8292f2e183654c815a99f296de1419038"
+    },
+    "NootedRed/Firmware/dmcu_eram_dcn10_abm_2_3.bin": {
+      "gitBlob": "c16667ee963db58c813e05c5ddad5b34cc3b3bed",
+      "sha256": "ccc4b486bae22fc6313312fca37d1fd6b595bd3075c188c8be5956d5d1a72321"
+    },
+    "NootedRed/Firmware/dmcu_eram_dcn21_abm_2_1.bin": {
+      "gitBlob": "625829e12481486aa3cea83bfdba1e6e3c4b4dee",
+      "sha256": "f43830ded35cce19e11b72861fd4272ebe7bbab3ff214ac939946662e0ca186c"
+    },
+    "NootedRed/Firmware/dmcu_eram_dcn21_abm_2_2.bin": {
+      "gitBlob": "f237fcde56f73d1175ccadfa4a51621655a85985",
+      "sha256": "206e2bbefb34e352206175434ece3e2a0870262a2984dc819a2e2afdd59b58e7"
+    },
+    "NootedRed/Firmware/dmcu_eram_dcn21_abm_2_3.bin": {
+      "gitBlob": "3295c0c10439f88892d86e07cf50b0104a160124",
+      "sha256": "b5cae9ce1ee8ec769cd8bdab387adf691af87d13f3bf69ead5eae462d9b1c73f"
+    },
+    "NootedRed/Firmware/dmcu_eram_dcn21_abm_2_4.bin": {
+      "gitBlob": "1e1573960685d733a0c32e0132a3cd684fee688b",
+      "sha256": "2f9871af0307523aaf6e241e3913edaaa1bccf79520b0d8f75ba0112853ba0ad"
+    },
+    "NootedRed/Firmware/dmcu_intvectors_dcn10_abm_2_1.bin": {
+      "gitBlob": "0935fd41b5442fc4bf3af84db8c42ad70505a66e",
+      "sha256": "83edd644807006c444d3dfb85b2fa38ff90ffee1502bcd3c3b45ef7713f08784"
+    },
+    "NootedRed/Firmware/dmcu_intvectors_dcn10_abm_2_2.bin": {
+      "gitBlob": "25782cc5eb9b6b5ab37008b24523c5f9522c21bb",
+      "sha256": "33927bfc1e2f21e0c661a0dd0dc2e1f214e014b31cad0b86dfd8b07aa49e8937"
+    },
+    "NootedRed/Firmware/dmcu_intvectors_dcn10_abm_2_3.bin": {
+      "gitBlob": "3e35027041d54c642c9377a2ebe3b2eeec32a3a5",
+      "sha256": "956137829a9c55ebdc11b8cfe86c5df538fcf0e114cdc46ba91585e6b6f20fd2"
+    },
+    "NootedRed/Firmware/dmcu_intvectors_dcn21_abm_2_1.bin": {
+      "gitBlob": "57d2ba22eb6bacd0675162a8b8fcd71ecff2858c",
+      "sha256": "1443cc3cf6c6c351be3c9c382dd33eefee6c3d7a077dd589267bf701615237b9"
+    },
+    "NootedRed/Firmware/dmcu_intvectors_dcn21_abm_2_2.bin": {
+      "gitBlob": "29e0d0b9fdbc345ac5872f3f04fae12bdbb2832d",
+      "sha256": "eba3bdadc628afb35dc88c1a9a2da581c7be8b3a7fa9f76c89779c88f2aae351"
+    },
+    "NootedRed/Firmware/dmcu_intvectors_dcn21_abm_2_3.bin": {
+      "gitBlob": "cf1459642986d9b3817de3a3c4da39cdd31b2534",
+      "sha256": "805ae8b04d2bf0ea494dc2d2d0659a7d51590de158dead2ecad86adfd299ff30"
+    },
+    "NootedRed/Firmware/dmcu_intvectors_dcn21_abm_2_4.bin": {
+      "gitBlob": "b17e7c4513ae88dde64cf89df8ba1beebeed3796",
+      "sha256": "ce2e81865149769c77921572b593d36cc652cdd4bc7730374a2a924bb9381514"
+    },
+    "NootedRed/Firmware/gc_9_1_ce_ucode.bin": {
+      "gitBlob": "2dc4bd60d0f4137a4806ffa206f68a8a2c037e94",
+      "sha256": "171d1aaf004e54d970727a0bf9f13de40969af8ef1eb93ff7b9b35a62a574bc6"
+    },
+    "NootedRed/Firmware/gc_9_1_me_ucode.bin": {
+      "gitBlob": "bc13c33e7a02df0a986b28ad36a5ef33d6db820a",
+      "sha256": "914884291bcf3370d8e36c8a126f3451e2a825aba826d6fd6ff67b2aa946c446"
+    },
+    "NootedRed/Firmware/gc_9_1_mec_jt_ucode.bin": {
+      "gitBlob": "e15431e1f178bc6b297bdb49992717c151466a74",
+      "sha256": "e9f219327d801305565397d72f2074d8224c5a33735d7b899e9d084060d2833d"
+    },
+    "NootedRed/Firmware/gc_9_1_mec_ucode.bin": {
+      "gitBlob": "8b8a008d7ec0b9e68fc8f7ffe378608e4ac2de40",
+      "sha256": "42cb616de917c1afe6e25301818587988b8d1385f8d7c723e4b6b3a134eb21b1"
+    },
+    "NootedRed/Firmware/gc_9_1_pfp_ucode.bin": {
+      "gitBlob": "1e3f84b64c46e695f520c5bc952433a34c187a08",
+      "sha256": "220442e8a714136e2cf67c41374b049a41f092d64553ec52afa05569c6241699"
+    },
+    "NootedRed/Firmware/gc_9_1_rlc_srlist_cntl.bin": {
+      "gitBlob": "cfd8f5824b35e2c852072e29ef6e2e5c2dd569b8",
+      "sha256": "384c41cbf92a24f5c0a612dc19dcbafae69710ac166efb77945da34293a33fd3"
+    },
+    "NootedRed/Firmware/gc_9_1_rlc_srlist_gpm_mem.bin": {
+      "gitBlob": "04429d2fbb6dc8ee09da13cd2dee7ba22ef69d8c",
+      "sha256": "a42bed29fc76904661e8526af1be284cc4318d68a7c6e12ac636205f03f13d45"
+    },
+    "NootedRed/Firmware/gc_9_1_rlc_srlist_srm_mem.bin": {
+      "gitBlob": "5e98fbc621583452c6347087fe939b80331e55aa",
+      "sha256": "c8a50d0c50ff2301ccf68aa5d35f31ef07c9dd6921d80742efbe576ef7631aef"
+    },
+    "NootedRed/Firmware/gc_9_1_rlc_ucode.bin": {
+      "gitBlob": "b307a445e057922020ad8c998dabd6d2d7b80368",
+      "sha256": "42ad5a8ad0b5b32ca175e6b0670c290f0f13c5fed6cd620b882a151ded8e3700"
+    },
+    "NootedRed/Firmware/gc_9_1_rlc_ucode_a0.bin": {
+      "gitBlob": "31b0e67d9e3082330651246814298b19c5a83b16",
+      "sha256": "818bc081cf04bff31cd8753e5221a12d8216ebd152a0661f977b599ea4d622f6"
+    },
+    "NootedRed/Firmware/gc_9_1_rlcv_ucode.bin": {
+      "gitBlob": "97fa5e4f35d3f21a6745bda9121e78edbe4323c6",
+      "sha256": "69e8e2f5df0fc141f2a53125be7230e758c71f0d5019a7a5d8951d53deabe588"
+    },
+    "NootedRed/Firmware/gc_9_2_ce_ucode.bin": {
+      "gitBlob": "7ce3fbcc7be2656143c5a07650ba4f4c44f80ab9",
+      "sha256": "29c5b1b376f1b6c821270fb46e1911a883f9ab111bddb0ba163b2dd600763d8e"
+    },
+    "NootedRed/Firmware/gc_9_2_me_ucode.bin": {
+      "gitBlob": "11a947d0de97b61e82d4dfc047253fb60c1c6f3d",
+      "sha256": "7293eef69befa1342b8b61276c231556c7f17b649bcb54732e218d818cc7dec2"
+    },
+    "NootedRed/Firmware/gc_9_2_mec_jt_ucode.bin": {
+      "gitBlob": "56f44b25102461964374d1dae8ed302984906615",
+      "sha256": "260da91a351aef04d389483718d5980d9b5aab720a7164c6dab01544d40b2eb0"
+    },
+    "NootedRed/Firmware/gc_9_2_mec_ucode.bin": {
+      "gitBlob": "078689efdb49d86d8046278ddab49eda60ad4535",
+      "sha256": "9c99d30d4092a2abfa688141454391d784ac8cbb32dccdf00d755332e112284c"
+    },
+    "NootedRed/Firmware/gc_9_2_pfp_ucode.bin": {
+      "gitBlob": "26eece0dc14c17ee6f71959bb1ba7f00bcfcaec6",
+      "sha256": "1ef81591dea31cad3be011d5c57303e59f975b4011e86d4d30f1382d27e7cc01"
+    },
+    "NootedRed/Firmware/gc_9_2_rlc_srlist_cntl.bin": {
+      "gitBlob": "b316cf05c7ce035fd429b7072ba7ba7c4a226e41",
+      "sha256": "b2fbf6c1851612e269b8835251301899abab0e887ef50b482413e0e01333b41a"
+    },
+    "NootedRed/Firmware/gc_9_2_rlc_srlist_gpm_mem.bin": {
+      "gitBlob": "1eb0179037e13b19bc33bdaa229f7be02947313f",
+      "sha256": "1e96abcab945593ebe87c3f8287a5dae9227122dc8ad9827d00d1b35cc84142e"
+    },
+    "NootedRed/Firmware/gc_9_2_rlc_srlist_srm_mem.bin": {
+      "gitBlob": "4925db78d6773d3f11c2ae71e0f3f5fabb9e03d5",
+      "sha256": "8d3e64a23cd70fe34d9ef70dca9af0191b0503cec076321feb45302b71a2e802"
+    },
+    "NootedRed/Firmware/gc_9_2_rlc_ucode.bin": {
+      "gitBlob": "a40125e8d296194c8c8f2c40a769caeada22cf50",
+      "sha256": "508da32ab4678d528b53fc20a983408c2db53eee7996e0ce1ea60973cf49f60e"
+    },
+    "NootedRed/Firmware/gc_9_2_rlcv_ucode.bin": {
+      "gitBlob": "6359a93d16136c75bec785c3482675e0d28f1dc2",
+      "sha256": "b9073ffe646aa4483280b7819b5473e23c8f63a1a697840692e39e258c7d850d"
+    },
+    "NootedRed/Firmware/gc_9_3_ce_ucode.bin": {
+      "gitBlob": "0a0b0a60908b28310835e8a5b29ee4d2079c55e0",
+      "sha256": "9d8a1fc70f1583e4a8f02980551f3a26de3cbe0defcafa330fae35d9c08ee41f"
+    },
+    "NootedRed/Firmware/gc_9_3_me_ucode.bin": {
+      "gitBlob": "b1d47dcbfb63c1854d1c37749cb6d571bdd370b7",
+      "sha256": "f7db1007e31b632b2c57baa516abff00afec2cee07383c0689b597cc7d75dc6e"
+    },
+    "NootedRed/Firmware/gc_9_3_mec_jt_ucode.bin": {
+      "gitBlob": "3334d48de21520326afafbe76763cbc8d7fe70ed",
+      "sha256": "1be11b43d59e4ebc2f54744ba37313d4bf8d3cd29a465c4fc6126fe2cff245c8"
+    },
+    "NootedRed/Firmware/gc_9_3_mec_ucode.bin": {
+      "gitBlob": "75b4c8d027a819838fa35df8bf4ae75e2a068a79",
+      "sha256": "ec9ed668a5f679ecee73e5f31a14dc8debfebf2f242c3a95d75bea4e3d98dd5a"
+    },
+    "NootedRed/Firmware/gc_9_3_pfp_ucode.bin": {
+      "gitBlob": "ab0290c8a8d8aafa5cb0a9e351733b874e3479bf",
+      "sha256": "47175807147e426f6831c977ab2c5ecfa0ebd772b96f495607e48b7a32e2e6b9"
+    },
+    "NootedRed/Firmware/gc_9_3_rlc_srlist_cntl.bin": {
+      "gitBlob": "d000caad9fa58b62f6ad82e892101b75950280d8",
+      "sha256": "d690c9f5be409cbffba5444087313cf1ff52f0ae6cf83bf8de416c4d747022f6"
+    },
+    "NootedRed/Firmware/gc_9_3_rlc_srlist_gpm_mem.bin": {
+      "gitBlob": "d78d4050bbc18346fcc14726fdf2d5c5b51ddc1b",
+      "sha256": "dc9037421947efc8657d3e36ad043ea5ffaa0ab46a0f69aa290eff008fd60e57"
+    },
+    "NootedRed/Firmware/gc_9_3_rlc_srlist_srm_mem.bin": {
+      "gitBlob": "3b3093d18614b7929969739edc4eae307c2cedb4",
+      "sha256": "f45a53b329376d09c63e32c47b752609cc88a6f5568b7af2ad30014bd623c5be"
+    },
+    "NootedRed/Firmware/gc_9_3_rlc_ucode.bin": {
+      "gitBlob": "ba3ebb43cb1786178842ca9f63cd3908f9796f8c",
+      "sha256": "d926bbbbb3716605c3ad9ab462201d1961c131c07511869e5dd38c1bfc478fbd"
+    },
+    "NootedRed/Firmware/psp_asd.bin": {
+      "gitBlob": "4c9c967d676cc3b66664c4965f829f77588a8159",
+      "sha256": "bcb38ad71d778a2d7dd85c43e6b5910db60756df28ea563ab1ddaf7e77547335"
+    },
+    "NootedRed/Firmware/psp_auc.bin": {
+      "gitBlob": "f54607fe393df4c243c8afa83cc771fb36446b14",
+      "sha256": "d5ece00046e9c3bf9bdf71de4769dab642fc01b67f25544d84a2052ba8339389"
+    },
+    "NootedRed/Firmware/psp_dtm.bin": {
+      "gitBlob": "b7c85e38bf28a362e975d5b68d888cc7145b6ef5",
+      "sha256": "a3a53c46e4ac8929ddb0c6a847d113afff686e2c8ff405c5779c7c37a93b61fb"
+    },
+    "NootedRed/Firmware/psp_fp.bin": {
+      "gitBlob": "ae71ac4ed9df5269b690356f2099b4c15b146dcc",
+      "sha256": "9ba68a31755137a10757f262ff289e48e99183a8437137c6bc9f1e39d80e94f8"
+    },
+    "NootedRed/Firmware/psp_hdcp.bin": {
+      "gitBlob": "8440fb25f6f40ed9b6de0ea7638bf3a60222b029",
+      "sha256": "4e0b5b79c5518c0e53a1d4411e5ff17aa1609fbca3d9e0b842ec7da160aa9b4e"
+    },
+    "NootedRed/Firmware/sdma_4_1_ucode.bin": {
+      "gitBlob": "b54a8741cf097ce9f5602588c18cd5bd967c307f",
+      "sha256": "34e6deeef3c6c2f1dcbd1b1334ec770c9fe4b1d56767c4bd9df250fb720aa50d"
+    }
+  },
+  "omittedAutomation": [
+    ".github/FUNDING.yml",
+    ".github/ISSUE_TEMPLATE/bug_report.yml",
+    ".github/ISSUE_TEMPLATE/compatibility_report.yml",
+    ".github/ISSUE_TEMPLATE/config.yml",
+    ".github/ISSUE_TEMPLATE/feature_request.yml",
+    ".github/workflows/main.yml",
+    ".gitmodules"
+  ],
+  "note": "Source snapshot under its original license, with local integration changes documented separately. Firmware, Lilu, MacKernelSDK, builds and original Git history are not vendored. External build inputs are pinned and verified before use."
+}

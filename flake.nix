@@ -1,5 +1,5 @@
 {
-  description = "NVIDIA display-only 0.1.6: pinned Nix build orchestration for Intel macOS";
+  description = "NVIDIA display-only 0.1.11: pinned Nix build orchestration for Intel macOS";
 
   inputs.nixpkgs.url = "https://channels.nixos.org/nixpkgs-26.05-darwin/nixexprs.tar.xz";
 
@@ -17,7 +17,7 @@
               exec ${pkgs.bash}/bin/bash ${./nix/driver.sh} ${command} "$@"
             '';
           };
-        in nixpkgs.lib.genAttrs [ "doctor" "verify" "build" "foundation" "rebuild-kms" ] makeTool;
+        in nixpkgs.lib.genAttrs [ "doctor" "verify" "verify-nootedred" "joint-deps" "build" "build-nootedred" "build-joint" "foundation" "rebuild-kms" ] makeTool;
     in {
       packages = eachSystem (system:
         let tools = toolsFor system;

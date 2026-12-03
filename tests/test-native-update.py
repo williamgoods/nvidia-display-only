@@ -111,7 +111,7 @@ class PackageTransitionTests(unittest.TestCase):
     def test_package_and_exact_baseline(self):
         update.package(self.package);update.baseline(self.package)
     def test_unknown_transition_refused(self):
-        for pair in [('0.1.5','0.1.3'),('0.1.6','0.1.4'),('0.1.7','0.1.6'),('0.1.4','0.1.2'),('0.1.3','0.1.1'),('../outside','0.1.2')]:
+        for pair in [('0.1.5','0.1.3'),('0.1.6','0.1.4'),('0.1.7','0.1.5'),('0.1.8','0.1.6'),('0.1.9','0.1.7'),('0.1.4','0.1.2'),('0.1.3','0.1.1'),('../outside','0.1.2')]:
             with self.assertRaises(AssertionError):update.contract_versions(dict(targetVersion=pair[0],baselineVersion=pair[1]))
     def test_resealed_wrong_contract_refused(self):
         self.save('update-contract.json',dict(targetVersion='0.1.2',baselineVersion='0.1.1'));self.seal()
@@ -146,5 +146,51 @@ class GammaPackageTransitionTests(PackageTransitionTests):
     def test_explicit_latest_pair_only(self):
         self.assertEqual(update.contract_versions(dict(targetVersion='0.1.6',baselineVersion='0.1.5')),('0.1.6','0.1.5'))
 
+
+class SchedulingPackageTransitionTests(PackageTransitionTests):
+    target_version='0.1.7'
+    baseline_version='0.1.6'
+
+    def test_explicit_scheduling_pair_only(self):
+        self.assertEqual(update.contract_versions(dict(targetVersion='0.1.7',baselineVersion='0.1.6')),('0.1.7','0.1.6'))
+
+
+class CallTimingPackageTransitionTests(PackageTransitionTests):
+    target_version='0.1.8'
+    baseline_version='0.1.7'
+
+    def test_explicit_call_timing_pair_only(self):
+        self.assertEqual(update.contract_versions(dict(targetVersion='0.1.8',baselineVersion='0.1.7')),('0.1.8','0.1.7'))
+        for target,baseline in [('0.1.8','0.1.6'),('0.1.7','0.1.8'),('0.1.12','0.1.11')]:
+            with self.assertRaises(AssertionError):
+                update.contract_versions(dict(targetVersion=target,baselineVersion=baseline))
+
+
+class BoundaryPackageTransitionTests(PackageTransitionTests):
+    target_version='0.1.9'
+    baseline_version='0.1.8'
+
+    def test_explicit_boundary_pair_only(self):
+        self.assertEqual(update.contract_versions(dict(targetVersion='0.1.9',baselineVersion='0.1.8')),('0.1.9','0.1.8'))
+        for baseline in ('0.1.7','0.1.9'):
+            with self.assertRaises(AssertionError):update.contract_versions(dict(targetVersion='0.1.9',baselineVersion=baseline))
+
+class CePackageTransitionTests(PackageTransitionTests):
+    target_version='0.1.10'
+    baseline_version='0.1.9'
+
+    def test_explicit_ce_pair_only(self):
+        self.assertEqual(update.contract_versions(dict(targetVersion='0.1.10',baselineVersion='0.1.9')),('0.1.10','0.1.9'))
+        for baseline in ('0.1.8','0.1.10'):
+            with self.assertRaises(AssertionError):update.contract_versions(dict(targetVersion='0.1.10',baselineVersion=baseline))
+
+class JointPackageTransitionTests(PackageTransitionTests):
+    target_version='0.1.11'
+    baseline_version='0.1.10'
+
+    def test_explicit_joint_pair_only(self):
+        self.assertEqual(update.contract_versions(dict(targetVersion='0.1.11',baselineVersion='0.1.10')),('0.1.11','0.1.10'))
+        for baseline in ('0.1.9','0.1.11'):
+            with self.assertRaises(AssertionError):update.contract_versions(dict(targetVersion='0.1.11',baselineVersion=baseline))
 
 if __name__=='__main__':unittest.main()

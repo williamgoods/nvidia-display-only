@@ -29,8 +29,9 @@ pregamma/HDR/post-CSC VID 事务，不对不支持的阶段返回“已应用”
 
 ## 提交与资源安全
 
-帧缓冲 gate 串行颜色请求、访问状态和模式操作。有 GPU 输出引擎时，颜色提交同步派到
-引擎的同一条工作循环，与桌面 flip 串行；CPU 输出路径直接使用仍被控制器持有的 boot surface。
+帧缓冲 gate 串行颜色请求、访问状态和模式操作。有 GPU 输出引擎时，颜色提交同步取得
+引擎的工作循环 gate，与桌面 flip 串行；`runAction` 不表示切换到引擎线程。
+CPU 输出路径直接使用仍被控制器持有的 boot surface。
 
 颜色提交先等待前一笔 primary flip 完成，然后把新 OLUT 与**同一张当前画面**一起提交，
 设置 primary `surfaceChanged` 以取得新的完成通知。单独改 OLUT 可能只读到旧通知，

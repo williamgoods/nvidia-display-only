@@ -1,0 +1,29 @@
+Joint AMD-render / NVIDIA-output source integration
+
+This directory is a source snapshot of steve12311/NootedRed at the commit in
+UPSTREAM.json. The original copyright, license and attribution notices remain.
+NootedRed and the changes to it remain under NootedRed/LICENSE; the surrounding
+repository does not relicense this code. No upstream endorsement is implied.
+This local integration was prepared with AI assistance at the user's request.
+
+Local changes:
+- NRed.cpp publishes the optional NRED_JOINT_PAIR build identity on the actual
+  AMD service. It is provenance, never surface readiness or GPU completion.
+- X6000FB.cpp renames shadowed local patch variables; patch bytes and behavior
+  are unchanged.
+- The parent repository supplies a Nix build using CLT kernel flags, the actual
+  project source list, fixed Lilu/MacKernelSDK inputs and verified firmware.
+  It enables Research Release DEBUG/assertion macros. This standalone compiler
+  invocation is not claimed byte-identical to an Xcode build.
+- The EFI candidate is an unsigned two-file kext, matching the installed bundle
+  layout. It requires exact source/artifact hashes and a root offline dependency
+  check; no signature or hardware acceptance is fabricated.
+
+Firmware binaries, SDKs, Lilu sources and build outputs are external inputs,
+not part of this imported source snapshot. UPSTREAM.json records their pins.
+The original firmware license is retained at NootedRed/Firmware/LICENSE.
+The original Git history and CI publishing workflows were not imported.
+
+Use the parent README's Nix commands. Neither build app installs drivers,
+changes boot configuration nor reboots. Runtime synchronization and display
+completion behavior are preserved; no performance improvement is claimed.

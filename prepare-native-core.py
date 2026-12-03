@@ -235,8 +235,40 @@ extern "C" int nvrm_kapi_dev_handles(const void *,unsigned int *,unsigned int *,
     text = re.sub(r'\bNVRMDisplay\b', 'NVDCoreDisplay', text)
     assert 'NVRMUserClient' not in text and 'IOAccelNVRMBridge' not in text
     path.write_text(text)
-    for name in ('ce-upload.c', 'ce-upload.h', 'rm-interface.h', 'upload-plan.h', 'core-display-interface.h'):
+    for name in ('ce-upload.c', 'ce-upload.h', 'rm-interface.h', 'upload-plan.h', 'core-display-interface.h',
+                 'kms-yield.cpp', 'kms-yield.h', 'timing-stats.h','ce-diagnostics.h','pcie-link.h'):
         shutil.copyfile(HERE / 'native' / name, out / name)
+    # Instrument only the generated adaptation, preserving the pinned input and
+    # the original one-millisecond sleep. Fail closed if its anchor changes.
+    adaptation=out/'os-nvkms-xnu.cpp';adapted=adaptation.read_text()
+    anchor='void nvkms_yield(void) { IOSleep(1); }'
+    assert adapted.count(anchor)==1
+    adapted=adapted.replace(anchor,'extern "C" void nvd_kms_yield(void);\nvoid nvkms_yield(void) { nvd_kms_yield(); }')
+    adaptation.write_text(adapted)
+    text=text.replace('#include "rm-interface.h"','#include "rm-interface.h"\n#include "kms-yield.h"\n#include "pcie-link.h"',1)
+    anchor='IOReturn NVRM::callPlatformFunction(const OSSymbol *fn, bool wait, void *p1, void *p2, void *p3, void *p4)\n{'
+    # The class rename above has already run.
+    anchor=anchor.replace('NVRM::','NVDCore::')
+    assert text.count(anchor)==1
+    text=text.replace(anchor,anchor+'''
+    if(fn && fn->isEqualTo(NVD_CE_DIAGNOSTIC_NAME)) {
+        auto *api=(NvdCeDiagnosticInterface *)p1;
+        if(!api || api->version!=NVD_CE_DIAGNOSTIC_VERSION || api->bytes!=sizeof(*api))return kIOReturnBadArgument;
+        api->copyState=[](const void *opaque,NvdCeTrace *out)->int {
+            auto *channel=(const NvdCopyChannel *)opaque;
+            return channel ? nvd_ce_upload_trace(channel->upload,out) : 0;
+        };
+        api->deviceContext=this;
+        api->readLink=[](void *opaque,uint32_t *raw)->uint32_t {
+            auto *owner=(NVDCore *)opaque;
+            return nvd_read_pcie_link(owner?owner->fPCI:nullptr,
+                owner && OSAddAtomic(0,&owner->fGpuPm)==kGpuPmRunning,raw);
+        };
+        return kIOReturnSuccess;
+    }
+    if(fn && fn->isEqualTo(NVD_YIELD_INTERFACE_NAME))
+        return nvd_kms_yield_interface((NvdYieldInterface *)p1) ? kIOReturnSuccess : kIOReturnBadArgument;
+''')
     # The optional notebook TGP override is not required for display output.
     for call in ('nvrm_power_start(&fNv);', 'nvrm_power_stop();', 'nvrm_power_suspend();'):
         text = text.replace(call, '')
@@ -269,6 +301,8 @@ extern "C" int nvrm_kapi_dev_handles(const void *,unsigned int *,unsigned int *,
     import shlex
     script = script.replace('HERE=$(cd "$(dirname "$0")" && pwd)', 'HERE=' + shlex.quote(str(ROOT / 'build')))
     script = script.replace(' nvrm_gpuva.cpp', '').replace(' nvrm_surfshare.cpp', '')
+    assert script.count(' os-nvkms-xnu.cpp')==1
+    script = script.replace(' os-nvkms-xnu.cpp',' kms-yield.cpp os-nvkms-xnu.cpp')
     script = script.replace('nvrm_power.cpp ', '')
     begin=script.index('for s in nv_rtd3.cpp nvrm_ddc.cpp;')
     end=script.index('\n',begin)

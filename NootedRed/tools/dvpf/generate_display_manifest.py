@@ -1,0 +1,162 @@
+"""从现有生成头和固定夹具确定性生成 DVPF 显示清单头。
+
+参考数据来自仓库内的数组与夹具，OpenGL 摘要使用离线组装的参考载荷。
+生成结果必须提交；`--check` 用于测试确认没有陈旧或被手改。
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'vpf'))
+
+import display_data
+import display_schema as schema
+
+ROOT = Path(__file__).resolve().parents[2]
+OUTPUT = ROOT / 'NootedRed/VPF/DisplayManifestData.hpp'
+
+
+def _cstr(value: str | None) -> str:
+    if value is None:
+        return 'nullptr'
+    return '"' + value.replace('\\', '\\\\').replace('"', '\\"') + '"'
+
+
+def _sanitize(value: str) -> str:
+    return re.sub(r'[^A-Za-z0-9_]', '_', value)
+
+
+def _os_expression(names: list[str]) -> str:
+    return ' | '.join(f'Os{name}' for name in names)
+
+
+def _site_array(feature: dict) -> str:
+    if not feature['sites']:
+        return 'nullptr'
+    name = f"PageSites_{feature['os'][0]}"
+    lines = [f'inline constexpr DisplaySiteTemplate {name}[] = {{']
+    for site in feature['sites']:
+        patch = site['cppPatch']
+        location = site['cppLocation']
+        lines.append(
+            f'    {{{patch}.offset, {patch}.size,\n'
+            f'     0, 0, {site["functionIndex"]}, {location}}},'
+        )
+    lines.append('};')
+    return '\n'.join(lines)
+
+
+def _shared_sites(feature: dict) -> tuple[str, int]:
+    if not feature['sharedSites']:
+        return 'nullptr', 0
+    name = f"VPF::ManifestData::Sites_{_sanitize(feature['key'])}.sites"
+    return name, len(feature['sharedSites'])
+
+
+def emit_cpp(features: list[dict]) -> str:
+    lines = [
+        '// 由 tools/dvpf/generate_display_manifest.py 生成，不手工编辑。',
+        '#pragma once',
+        '#include <VPF/DisplayManifest.hpp>',
+        '#include <VPF/PatchManifestData.hpp>',
+        '#include <UserOpenGLData.hpp>',
+        '',
+        'namespace VPF',
+        '{',
+        'namespace DisplayManifestData',
+        '{',
+        '',
+    ]
+
+    page_features = {feature['os'][0]: feature for feature in features if feature['sites']}
+    for feature in page_features.values():
+        lines.extend((_site_array(feature), ''))
+
+    lines.append('inline constexpr DisplayManifest Features[] = {')
+    for feature in features:
+        shared_sites, shared_count = _shared_sites(feature)
+        page_sites = f"PageSites_{feature['os'][0]}" if feature['sites'] else 'nullptr'
+        page_count = len(feature['sites'])
+        shared_feature = (f"FeatureId::{feature['sharedFeature']}" if feature['sharedFeature'] else
+                          'FeatureId::Count')
+        lines.append(
+            f'    {{DisplayFeature::{feature["feature"]}, DisplayDomain::{feature["domain"]}, '
+            f'DisplayGroup::{feature["group"]},\n'
+            f'     {_os_expression(feature["os"])}, 0x{feature["deviceID"]:04X}, '
+            f'DisplayEvidence::{feature["evidence"]}, {shared_feature},\n'
+            f'     0x{feature["requiredGroupMask"]:X}, 0x{feature["conflictGroupMask"]:X}, '
+            f'{feature["maxSites"]}, {feature["maxPatchedBytes"]},\n'
+            f'     {"true" if feature["pageLocalFallback"] else "false"}, '
+            f'{"true" if feature["installable"] else "false"}, {_cstr(feature["imagePath"])}, '
+            f'{_cstr(feature["source"])}, {_cstr(feature["cacheUUID"])},\n'
+            f'     {shared_sites}, {shared_count}, {page_sites}, {page_count}}},'
+        )
+    lines += [
+        '};',
+        'inline constexpr UInt32 FeatureCount = sizeof(Features) / sizeof(Features[0]);',
+        'static_assert(FeatureCount <= 64);',
+        'static_assert(validAll(Features));',
+        '',
+        'inline constexpr const DisplayManifest* find(DisplayFeature feature, UInt32 osMask, UInt32 deviceID = 0)',
+        '{',
+        '    return VPF::find(Features, FeatureCount, feature, osMask, deviceID);',
+        '}',
+        '',
+        'inline constexpr const DisplayManifest* findOpenGL(UInt32 major, UInt32 deviceID, UInt32 kind)',
+        '{',
+        '    if (kind != 0) { return nullptr; }',
+        '    return find(DisplayFeature::OpenGLHwInfo, displayOsMask(major), deviceID);',
+        '}',
+        '',
+        '}    // namespace DisplayManifestData',
+        '}    // namespace VPF',
+        '',
+    ]
+    return '\n'.join(lines)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--check', action='store_true', help='确认生成头与当前数据一致')
+    parser.add_argument('--write', action='store_true', help='写出 NootedRed/VPF/DisplayManifestData.hpp')
+    parser.add_argument('--json', type=Path, help='写出规范化显示清单 JSON')
+    parser.add_argument('--quiet', action='store_true')
+    args = parser.parse_args()
+
+    features = display_data.build_all()
+    text = emit_cpp(features)
+    if args.json:
+        args.json.parent.mkdir(parents=True, exist_ok=True)
+        args.json.write_text(
+            schema.canonical_json(
+                {
+                    'schemaVersion': schema.SCHEMA_VERSION,
+                    'kind': 'dvpf.manifest',
+                    'features': [display_data.strip(feature) for feature in features],
+                }
+            )
+        )
+    if args.check:
+        if not OUTPUT.exists():
+            print(f'缺少生成头: {OUTPUT}', file=sys.stderr)
+            return 1
+        if OUTPUT.read_text() != text:
+            print(f'生成头已陈旧或被手改: {OUTPUT}\n运行 python3 tools/dvpf/generate_display_manifest.py --write',
+                  file=sys.stderr)
+            return 1
+    if args.write:
+        OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+        OUTPUT.write_text(text)
+    if not args.quiet:
+        print(f'DVPF Display Manifest: {len(features)} 个功能实例，'
+              f'{sum(len(feature["sites"]) + len(feature["sharedSites"]) for feature in features)} 个站点')
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

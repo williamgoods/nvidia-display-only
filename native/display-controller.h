@@ -69,6 +69,23 @@ private:
     uintptr_t gammaScale[3] = {0x10000, 0x10000, 0x10000};
     NvdDisplayTopology *topology=nullptr;
     uint64_t displayTransactions=0,publishedTransactions=UINT64_MAX,publishedFrames=UINT64_MAX;
+    uint64_t publishedWorkerTick=0;
+    NvdYieldInterface yieldApi={};
+    NvdCeDiagnosticInterface ceApi={};
+    uint64_t linkSampleAt=0,linkSampleTick=0;uint32_t linkResult=NVD_LINK_NO_INTERFACE,linkRaw=0;
+    NvdTimingStats linkTiming={};
+    uint64_t publishedLink[10]={UINT64_MAX,UINT64_MAX,UINT64_MAX,UINT64_MAX,UINT64_MAX,
+        UINT64_MAX,UINT64_MAX,UINT64_MAX,UINT64_MAX,UINT64_MAX};
+    uint64_t boundarySession=0;
+    NvdTimingStats sourceTiming[2]={};
+    uint64_t publishedSource[2][6]={{UINT64_MAX,UINT64_MAX,UINT64_MAX,UINT64_MAX,UINT64_MAX,UINT64_MAX},
+        {UINT64_MAX,UINT64_MAX,UINT64_MAX,UINT64_MAX,UINT64_MAX,UINT64_MAX}};
+    // Pending VBL anchors belong to callbackLock; cumulative stats are atomic.
+    uint64_t pendingVbl=0,firstVblTick=0,lastVblTick=0;
+    uint64_t vblObserved=0,vblActions=0,vblSignals=0,vblBatched=0,vblSkew=0,vblUndelivered=0;
+    NvdTimingStats vblTiming={};
+    uint64_t publishedVbl[11]={UINT64_MAX,UINT64_MAX,UINT64_MAX,UINT64_MAX,UINT64_MAX,
+        UINT64_MAX,UINT64_MAX,UINT64_MAX,UINT64_MAX,UINT64_MAX,UINT64_MAX};
     uint32_t windowServerState=kIOWSAA_DriverOpen;
     IORecursiveLock *gate = nullptr; IOTimerEventSource *serviceTimer = nullptr;
     IOInterruptEventSource *vblDelivery = nullptr; unsigned nativeCallbacks = 0;
@@ -83,7 +100,10 @@ private:
     bool initialize(IOService *);
     bool chooseExternal(); bool listModes(); bool allocateBoot(); bool applyBoot(unsigned);
     bool stopEngine(); void releaseBoot(); void dropSourceMaps();
-    void quarantineDevice(); void deliver(Interrupt &);
+    void quarantineDevice(); bool deliver(Interrupt &,uint64_t *started=nullptr);
+    void recordSource(unsigned,uint64_t,uint64_t,uint64_t,int);
+    void publishBoundaries();
+    void sampleDeviceLink();
     unsigned rowBytes(unsigned index) const;
     void note(unsigned kind, int result = 0, uint64_t detail = 0);
     static void event(const NvKmsKapiEvent *);

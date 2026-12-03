@@ -1,0 +1,23 @@
+{
+  "overrideContextSha256": "a13abd072bb29eb62c3cac0a42fdd5f469c7f593fd35ac9e278f3bb5a173588e",
+  "uuid": "0faee1e17a093a16922ed6e1663c715f",
+  "version": "15.8.3",
+  "build": "24H241",
+  "metal": {
+    "__Z29amdMtl_OverrideDeviceSettingsP18AMD_DeviceSettings": {
+      "address": 140716156544271,
+      "size": 958,
+      "sha256": "3420353cfd7753a730214304c6502af998489ab0f2f5121619a7a84d05ddce6c"
+    },
+    "__Z29amdMtl_HWL_InitDeviceSettingsP18AMD_DeviceSettingsP18AMDCommonHwInfoRec": {
+      "address": 140716156569692,
+      "size": 215,
+      "sha256": "54ebf2cfa09839755428245de73b5e2662c259306fb9de9ce103e83fafeb423f"
+    },
+    "__Z33amdMtl_HWL_OverrideDeviceSettingsP18AMD_DeviceSettingsP18AMDCommonHwInfoRec": {
+      "address": 140716156569907,
+      "size": 10,
+      "sha256": "580a055bd41ed3f1aae6aa8f84c50b972558db30593f9e0c6e4ebbf8d761e21e"
+    }
+  }
+}

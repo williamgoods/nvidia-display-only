@@ -1,0 +1,112 @@
+"""生成 Darwin 23/24 的 SRD 共享同步参考数据。"""
+import argparse
+import hashlib
+import json
+import struct
+import subprocess
+from pathlib import Path
+
+from pci_patch_data import device_table, pci_offset
+from metal_cache import CacheReader, array, macho
+from cache_resolver_data import ResolverData
+from display_devices import supported_devices
+
+ROOT = Path(__file__).resolve().parents[1]
+WORK = ROOT / 'build/sequoia/surface'
+INIT = '__Z29amdMtl_HWL_InitDeviceSettingsP18AMD_DeviceSettingsP18AMDCommonHwInfoRec'
+OVERRIDE = '__Z33amdMtl_HWL_OverrideDeviceSettingsP18AMD_DeviceSettingsP18AMDCommonHwInfoRec'
+SETTINGS = '__Z29amdMtl_OverrideDeviceSettingsP18AMD_DeviceSettings'
+
+
+def main():
+    global WORK
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--cache', type=Path, required=True)
+    parser.add_argument('--major', type=int, choices=(23, 24), default=24)
+    parser.add_argument('--check', action='store_true', help='核对生成头，不写入生产数据')
+    args = parser.parse_args()
+    system = 'sonoma' if args.major == 23 else 'sequoia'
+    namespace = 'UserSonomaSurfaceData' if args.major == 23 else 'UserSequoiaSurfaceData'
+    WORK = ROOT / f'build/{system}/surface'
+    profile_name = 'sonoma-compat.json' if args.major == 23 else 'sequoia-surface-15.8.3.json'
+    profile = json.loads((ROOT / 'tools/fixtures' / profile_name).read_text())
+    WORK.mkdir(parents=True, exist_ok=True)
+    cache = CacheReader(args.cache, profile['uuid'])
+    try:
+        functions = {}
+        for name, meta in profile['metal'].items():
+            address, code = cache.function(name)
+            if len(code) != meta['size'] or hashlib.sha256(code).hexdigest() != meta['sha256']:
+                raise ValueError(f'{system} 原生函数未核实：{name}')
+            functions[name] = address, code
+        resolver = ResolverData(cache, WORK)
+        init, native = functions[INIT]
+        refs = resolver.references(native, init, 'init')
+        if [r[0] for r in refs] != ([135, 200, 214] if args.major == 23 else [135, 197, 211]) or any(r[3] for r in refs):
+            raise ValueError('初始化外部引用布局变化')
+        targets = [resolver.images[i][1] + rva for _, i, rva, _ in refs]
+        if targets[1] != functions[SETTINGS][0] or cache.read(targets[0], 4) != struct.pack('<f', 3.0):
+            raise ValueError('初始化目标或常量未核实')
+        assembly = (ROOT / 'tools/surface_sync_srd_shared_init.s').read_text()
+        for old, new in zip([0x7ffb10fc1de8, 0x7ffb10c5622b, 0x7ffb10c565c6, 0x7ffb10d73a28],
+                            [*targets, init]):
+            assembly = assembly.replace(hex(old), hex(new))
+        assembly = assembly.replace('.org 215, 0x90', f'.org {len(native)}, 0x90')
+        source, obj = WORK / 'init.s', WORK / 'init.o'
+        source.write_text(assembly)
+        subprocess.run(['clang', '-c', str(source), '-o', str(obj)], check=True, timeout=60)
+        data = obj.read_bytes()
+        _, sections, _ = macho(lambda a, n: data[a:a+n], 0)
+        section = next(s for s in sections if s[0] == '__text')
+        payload = data[section[3]:section[3]+section[2]]
+        if len(payload) != len(native):
+            raise ValueError('SRD 载荷越界')
+        override, override_native = functions[OVERRIDE]
+        override_payload = b'\xe9' + struct.pack('<i', init + 166 - override - 5) + b'\x90'*5
+        # 短覆盖入口连同下一完整函数核验；补丁仍仅改入口本身。
+        end = min(a for a, _ in cache.symbols if a > override + len(override_native))
+        override_context = cache.read(override, end-override)
+        if hashlib.sha256(override_context).hexdigest() != profile['overrideContextSha256']:
+            raise ValueError('覆盖入口的完整上下文变化')
+        records = [(init, native, payload), (override, override_native, override_payload)]
+        resolver.add(init, native, payload)
+        resolver.add(override, override_context, override_payload + override_context[10:])
+        resolver.add(*functions[SETTINGS], functions[SETTINGS][1])
+        locations = [(0, 0), (1, 0)]
+        header = ('// 由 tools/build_sequoia_surface.py 生成，不手工编辑。\n#pragma once\n'
+                  '#include <UserSurfaceSyncData.hpp>\nnamespace ' + namespace + ' {\n'
+                  'using Patch = UserSurfaceSyncData::Patch;\n')
+        header += array('CacheUUID', cache.uuid)
+        header += 'inline constexpr UInt32 MaxPatchSize = 281;\n'
+        for i, (_, original, patched) in enumerate(records):
+            header += array(f'Original{i}', original) + array(f'Patched{i}', patched)
+        header += 'inline constexpr Patch Patches[] = {\n'
+        for i, (address, original, _) in enumerate(records):
+            header += f'    {{0x{address-cache.base:X}ULL, Original{i}, Patched{i}, {len(original)}}},\n'
+        header += '};\n'
+        offset = pci_offset(payload, bytes.fromhex('817e0c'))
+        header += device_table(supported_devices(), 0, offset)
+        device_records = []
+        for device in supported_devices():
+            variant = payload[:offset] + struct.pack('<H', device) + payload[offset + 2:]
+            device_records.append({'device_id': device, 'records': [
+                {'label': label, 'address': a, 'original': o.hex(), 'patched': p.hex()}
+                for label, (a, o, _), p in zip(['init', 'override'], records, [variant, override_payload])]})
+        header += resolver.header(locations)
+        header += '}\n'
+        output = ROOT / f'NootedRed/{namespace}.hpp'
+        if args.check:
+            if output.read_text() != header:
+                raise ValueError(f'生成数据过期：{output}')
+        else:
+            output.write_text(header)
+        report = {'records': [{'address': a, 'original': o.hex(), 'patched': p.hex()} for a, o, p in records],
+                  'device_records': device_records, 'targets': targets, 'cacheUUID': cache.uuid.hex()}
+        (WORK / 'patch-data.json').write_text(json.dumps(report, indent=2)+'\n')
+        print(f'Generated {system} SRD:', len(header), 'bytes')
+    finally:
+        cache.close()
+
+
+if __name__ == '__main__':
+    main()

@@ -11,7 +11,10 @@ NAMES = ['session_open', 'gpu_init_begin', 'gpu_init_end', 'display_found', 'mod
          'present', 'source_ready_begin', 'source_ready_end', 'snapshot_begin', 'snapshot_end', 'publish',
          'worker_wake', 'dma_submit', 'dma_fence', 'flip_submit', 'scanout_latched', 'coalesced',
          'rejected', 'timeout', 'recovery_begin', 'recovery_end', 'sleep', 'wake', 'session_close', 'trigger','windowserver_state',
-         'gamma_caps', 'gamma_request', 'gamma_saved', 'gamma_submit', 'gamma_latched', 'gamma_failed', 'gamma_scale', 'gamma_transaction', 'gamma_result']
+         'gamma_caps', 'gamma_request', 'gamma_saved', 'gamma_submit', 'gamma_latched', 'gamma_failed', 'gamma_scale', 'gamma_transaction', 'gamma_result',
+         'worker_policy', 'worker_poll', 'output_call', 'frame_calls', 'frame_call_time', 'frame_worker_time',
+         'flip_yield','source_lock_call','source_capture','source_link','vbl_delivery','vbl_signals',
+         'ce_plan','ce_submit_work','ce_submit_base','ce_progress','device_link']
 
 def inspect(path):
     data = path.read_bytes()
@@ -56,6 +59,74 @@ def decode(path, output, emit_metadata=True, previous=0):
             if row['event'] == 'gamma_submit':
                 row.update(raw_apply_ok=bool(value0), raw_flip_result=value1 if value1 < (1 << 63) else value1 - (1 << 64),
                            lut_slot=flags >> 8, replay=bool(flags & 4))
+            if row['event'] == 'worker_policy':
+                row.update(requested_period_ns=str(value0), requested_budget_ns=str(value1), policy_accepted=result == 0)
+            if row['event'] == 'worker_poll':
+                failed = bool(flags & 16)
+                row.update(poll_reason={1:'dma', 2:'flip'}.get(flags & 3, 'unknown'), arm_failed=failed,
+                           requested_delay_ns=str(value0), observed_delay_ns=None if failed else str(value1),
+                           lateness_ns=None if failed else str(max(0, value1 - value0)),
+                           late=bool(flags & 4), sampled=bool(flags & 8))
+            if row['event'] == 'output_call':
+                operation = {1:'rm_submit', 2:'rm_poll', 3:'flip_query', 4:'flip_apply'}.get(flags & 255, 'unknown')
+                row.update(operation=operation, duration_ns=None if flags & (1 << 15) else str(value0),
+                           call_index=str(value1), call_succeeded=bool(flags & (1 << 8)),
+                           sampled=bool(flags & (1 << 11)), slow=bool(flags & (1 << 12)),
+                           terminal_observation=bool(flags & (1 << 10)), control_call=bool(flags & (1 << 14)),
+                           clock_invalid=bool(flags & (1 << 15)),
+                           raw_result_domain={'rm_submit':'NV_STATUS','rm_poll':'NV_STATUS','flip_query':'boolean','flip_apply':'NvKmsFlipResult'}.get(operation, 'unknown'))
+                if operation == 'rm_poll': row['dma_completion_observed'] = bool(flags & (1 << 8) and flags & (1 << 10))
+                if operation == 'flip_query': row['flip_pending'] = bool(flags & (1 << 9)) if result else None
+                if operation == 'flip_apply':
+                    row.update(raw_apply_ok=bool(flags & (1 << 13)), raw_flip_result=result if flags & (1 << 13) else None)
+            if row['event'] in ('frame_calls', 'frame_call_time', 'frame_worker_time'):
+                row.update(frame_outcome={1:'flip_accepted',2:'drained_without_submit',4:'faulted'}.get(flags & 7, 'unknown'),
+                           dma_completion_observed=bool(flags & 8), clock_invalid=bool(flags & 16))
+                if row['event'] == 'frame_calls':row.update(dma_poll_calls=str(value0),flip_query_calls=str(value1))
+                if row['event'] == 'frame_call_time':
+                    row.update(rm_call_wall_ns=None if flags & 16 else str(value0),kms_call_wall_ns=None if flags & 16 else str(value1))
+                if row['event'] == 'frame_worker_time':
+                    row.update(worker_wall_ns=None if flags & 16 else str(value0),max_call_wall_ns=None if flags & 16 else str(value1))
+            if row['event'] in ('flip_yield','source_lock_call','source_capture','vbl_delivery','vbl_signals'):
+                available=bool(flags&1);valid=available and not flags&2
+                row.update(boundary_available=available,clock_invalid=bool(flags&2))
+                if row['event']=='flip_yield':
+                    row.update(yield_calls=str(value1) if available else None,
+                               yield_wall_ns=str(value0) if valid else None,control_call=bool(flags&4))
+                elif row['event'].startswith('source_'):
+                    row.update(source_operation=str(frame),duration_ns=str(value0) if valid else None,
+                               raw_result_domain='IOReturn' if row['event']=='source_lock_call' else 'NvdBootReason')
+                else:
+                    row.update(vbl_action=str(frame),batched=bool(flags&8),count_skew=bool(flags&16),
+                               sampled=bool(flags&32),late=bool(flags&64))
+                    if row['event']=='vbl_delivery':
+                        row.update(oldest_callback_to_family_ns=str(value0) if valid else None,observed_callbacks=str(value1))
+                    else:row.update(event_source_count=str(value0 if value0<(1<<63) else value0-(1<<64)),
+                                    newest_callback_to_family_ns=str(value1) if valid else None)
+            if row['event']=='source_link':
+                row.update(source_operation=str(value0),source_session=str(value1))
+            if row['event'].startswith('ce_'):
+                available=bool(flags&1);base=available and bool(flags&64)
+                row.update(ce_available=available,fully_submitted=bool(flags&2),partial_work_observed=bool(flags&128))
+                if row['event']=='ce_plan':
+                    row.update(transfer_bytes=str(value0) if available else None,runs=str(value1) if available else None,
+                               source_slot=(flags>>8)&3,target_slot=(flags>>10)&3)
+                elif row['event']=='ce_submit_work':
+                    row.update(target_work=str(value0) if available and flags&128 else None,
+                               submitted_before=str(value1) if base else None)
+                elif row['event']=='ce_submit_base':
+                    row.update(cached_completed_before=str(value0) if base else None,submitted_after=str(value1) if base else None)
+                else:
+                    valid=available and bool(flags&4)
+                    row.update(observed_completed=str(value0) if valid else None,shared_submitted=str(value1) if valid else None,
+                               poll_ordinal=result if result>0 else None,raw_result_domain='poll ordinal',
+                               completion_observed=bool(flags&8),sampled=bool(flags&16),progress_changed=bool(flags&32))
+            if row['event']=='device_link':
+                available=bool(flags&1) and result==0
+                row.update(raw_result_domain='NvdLinkResult',link_available=available,
+                           raw_link_status=value0 if available else None,link_speed_code=(value0&15) if available else None,
+                           negotiated_width=((value0>>4)&63) if available else None,
+                           sample_duration_ns=None if flags&2 else str(value1),clock_invalid=bool(flags&2))
             output.write(json.dumps(row) + '\n')
     return previous
 

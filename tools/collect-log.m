@@ -120,7 +120,26 @@ static NSArray *displayTiming(void) {
     io_service_t fb;
     while ((fb = IOIteratorNext(iterator))) {
         NSMutableDictionary *row = [NSMutableDictionary dictionary];
-        NSArray *keys=NVD_NATIVE_ONLY ? @[@"NVDTiming",@"NVDTransactions",@"NVDAcceptedFrames"] : @[@"NVRMFlipWaitUs", @"NVRMTiming", @"NVRMModeSwitches", @"NVRMRotation"];
+        NSArray *keys=NVD_NATIVE_ONLY ? @[@"NVDJointPair",@"NVDTiming",@"NVDTransactions",@"NVDAcceptedFrames",
+            @"NVDWorkerPolicyResult",@"NVDWorkerPeriodNs",@"NVDWorkerBudgetNs",@"NVDWorkerTimerWorkLoop",
+            @"NVDPollArms",@"NVDPollCallbacks",@"NVDPollCancelled",@"NVDPollLateCallbacks",@"NVDPollMaxLatenessNs",@"NVDReadyKicks"] :
+            @[@"NVRMFlipWaitUs", @"NVRMTiming", @"NVRMModeSwitches", @"NVRMRotation"];
+        if(NVD_NATIVE_ONLY)for(NSString *prefix in @[@"NVDRmSubmit",@"NVDRmPoll",@"NVDFlipQuery",@"NVDFlipApply"])
+            for(NSString *suffix in @[@"Calls",@"TotalNs",@"MaxNs",@"SlowCalls",@"Failures",@"InvalidClocks"])
+                keys=[keys arrayByAddingObject:[prefix stringByAppendingString:suffix]];
+        if(NVD_NATIVE_ONLY) {
+            keys=[keys arrayByAddingObjectsFromArray:@[@"NVDBoundaryEpoch",@"NVDKmsYieldCalls",@"NVDKmsYieldTotalNs",
+                @"NVDKmsYieldMaxNs",@"NVDKmsYieldSlowCalls",@"NVDKmsYieldInvalidClocks",@"NVDKmsYieldScopeRefusals",
+                @"NVDVblObserved",@"NVDVblActions",@"NVDVblSignals",@"NVDVblBatchedActions",@"NVDVblCountSkew",
+                @"NVDVblUndelivered",@"NVDVblTimedDeliveries",@"NVDVblTotalDelayNs",@"NVDVblMaxDelayNs",
+                @"NVDVblLateDeliveries",@"NVDVblInvalidClocks"]];
+            keys=[keys arrayByAddingObjectsFromArray:@[@"NVDCeTraceAvailable",@"NVDCeTraceFailures",@"NVDLinkReadCalls",
+                @"NVDLinkReadTotalNs",@"NVDLinkReadMaxNs",@"NVDLinkReadSlowCalls",@"NVDLinkReadFailures",
+                @"NVDLinkReadInvalidClocks",@"NVDLinkLastResult",@"NVDLinkStatusRaw",@"NVDLinkAvailable",@"NVDLinkSampleTick"]];
+            for(NSString *prefix in @[@"NVDSourceLock",@"NVDSourceCapture"])
+                for(NSString *suffix in @[@"Calls",@"TotalNs",@"MaxNs",@"SlowCalls",@"Failures",@"InvalidClocks"])
+                    keys=[keys arrayByAddingObject:[prefix stringByAppendingString:suffix]];
+        }
         for (NSString *key in keys) {
             id value = CFBridgingRelease(IORegistryEntryCreateCFProperty(fb, (__bridge CFStringRef)key, kCFAllocatorDefault, 0));
             if (value && [NSJSONSerialization isValidJSONObject:@[value]]) row[key] = value;
@@ -139,6 +158,27 @@ static BOOL trustedParents(const char *path) {
         *p = saved; if (!ok) return NO; if (!saved) break;
     }
     return YES;
+}
+static NSArray *amdSourceState(void) {
+    NSMutableArray *rows=[NSMutableArray array];io_iterator_t iterator=IO_OBJECT_NULL;
+    if(IOServiceGetMatchingServices(kIOMainPortDefault,IOServiceMatching("IOPCIDevice"),&iterator))return rows;
+    NSArray *keys=@[@"NRedJointPair",@"NRedJointBuildRevision",@"NRedDisplayFixEnabled",@"NRedDisplayFixVersion",
+        @"NRedSrdSharedEnabled",@"NRedSrdSharedDynamicApplied",@"NRedSrdSharedWindowServerApplied",
+        @"NRedMetalTopologyEnabled",@"NRedMetalTopologyApplied",@"NRedKernelFlipWaitCount",@"NRedKernelFlipWaitMax",@"NRedKernelFlipWaitTotal"];
+    io_service_t service;
+    while((service=IOIteratorNext(iterator))) {
+        NSMutableDictionary *row=[NSMutableDictionary dictionary];
+        for(NSString *key in keys) {
+            CFTypeRef value=IORegistryEntryCreateCFProperty(service,(__bridge CFStringRef)key,kCFAllocatorDefault,0);
+            if(value) {
+                if(CFGetTypeID(value)==CFStringGetTypeID() || CFGetTypeID(value)==CFNumberGetTypeID())row[key]=(__bridge id)value;
+                CFRelease(value);
+            }
+        }
+        if(row.count) { row[@"observedTick"]=[NSString stringWithFormat:@"%llu",(unsigned long long)mach_absolute_time()];[rows addObject:row]; }
+        IOObjectRelease(service);
+    }
+    IOObjectRelease(iterator);return rows;
 }
 int main(int argc, char **argv) { @autoreleasepool {
     if (geteuid() || argc != 3) { fprintf(stderr, "usage: sudo collect-log <5..120 seconds> <new root-owned log directory>\n"); return 2; }
@@ -166,6 +206,7 @@ int main(int argc, char **argv) { @autoreleasepool {
             @"flip_submit marks accepted submission return, not physical scanout; per-frame scanout events are not integrated.",
             @"The helper refreshes logging state every 250 ms; initial DMA spans can be missing."]} mutableCopy];
     if(NVD_NATIVE_ONLY) {
+        metadata[@"amdSourceState"]=amdSourceState();
         metadata[@"variant"]=@"native_display_only";metadata[@"nativeCEBackend"]=@YES;
         metadata[@"kernelSha256"]=sha(@"/Library/Extensions/NVDisplayOnly.kext/Contents/MacOS/NVDisplayOnly");
         metadata[@"coreSha256"]=sha(@"/Library/Extensions/NVDCore.kext/Contents/MacOS/NVDCore");
@@ -173,7 +214,13 @@ int main(int argc, char **argv) { @autoreleasepool {
         metadata[@"limitations"]=@[@"Snapshot wall time includes descheduling; kernel thread CPU time is unavailable.",
             @"Native CE fence value0 is host elapsed time; value1 is unavailable with NVD_HOST_CPU_UNAVAILABLE. No GPU device interval is measured.",
             @"flip_submit marks accepted submission return, not physical scanout. No input-to-display measurement.",
-            @"Native backend has no transfer helper or legacy relay sysctls. Mode timing is recorded at capture start."];
+            @"Native backend has no transfer helper or legacy relay sysctls. Mode timing is recorded at capture start.",
+            @"Worker callback logs sample 1/32 ordinary waits plus >=250us lateness; logged percentiles are biased. Counter snapshots update about once per second and require the same engine epoch.",
+            @"API call timing includes descheduling and internal locks, not isolated lock wait or GPU time. Repeated query logs sample 1/32 ordinary calls plus terminal/slow/failure observations; per-frame summaries are attempted for every selected frame. Call counters include control/handoff work.",
+            @"Yield scopes cover synchronous engine flips only; unavailable/missing is not zero. Source operation IDs link explicitly to desktop frames and use NVDBoundaryEpoch. Source lock time is CPU access synchronization, not AMD GPU execution time.",
+            @"VBL action logs sample 1/32 ordinary deliveries plus late/batched/skew/unavailable cases. Callback-to-family delay is a host observation, not physical scanout. Batching/count skew is not a dropped-VBL count. Yield totals have core lifetime; source/VBL totals have framebuffer lifetime. Counter snapshots are not atomic transactions.",
+            @"CE work/progress diagnostics copy cached results from original submissions/polls, without a second hardware completion read. Pre-submit completion is cached. Progress samples include first/terminal/change and 1/32 ordinary polls; payload gaps are not GPU time.",
+            @"PCIe Link Status is read at most once per second outside the framebuffer capture gate; its host read time is logged. It is not a GPU clock or memory/PCIe throughput measurement. Unavailable/read failure does not stop display output."];
     }
     [[NSJSONSerialization dataWithJSONObject:metadata options:NSJSONWritingPrettyPrinted error:NULL]
         writeToFile:[folder stringByAppendingPathComponent:@"metadata.json"] atomically:YES];
@@ -221,6 +268,7 @@ int main(int argc, char **argv) { @autoreleasepool {
     if (fclose(cpuJournal)) clean = NO;
     mach_port_deallocate(mach_task_self(), hostPort);
     metadata[@"after"] = counters(); metadata[@"before"] = before; metadata[@"complete"] = @(clean);
+    if(NVD_NATIVE_ONLY) { metadata[@"displayTimingAfter"] = displayTiming();metadata[@"amdSourceStateAfter"]=amdSourceState(); }
     metadata[@"records"] = @(totalRecords); metadata[@"lost"] = @(lastLost);
     metadata[@"overwritten"] = @(totalSkipped + discardedJournal); metadata[@"manualMarkers"] = @(markers);
     metadata[@"seconds"] = @(NSProcessInfo.processInfo.systemUptime - start);

@@ -9,6 +9,7 @@
 #include "iosurface-source.h"
 #include "host-source-state.h"
 #include "boot-diagnostics.h"
+#include "version.h"
 static_assert(kIOWSAA_StateMask==15 && kIOWSAA_Transactional==0x10 && kIOWSAA_DriverOpen==5,"WindowServer handshake ABI");
 #include "nvrm_off.h"
 #include <IOKit/IOPlatformExpert.h>
@@ -32,6 +33,7 @@ unsigned NvdFramebuffer::rowBytes(unsigned index) const {
 }
 
 bool NvdFramebuffer::initialize(IOService *provider) {
+    setProperty("NVDJointPair",NVD_JOINT_PAIR);
     NvdDisplayInterface pointers = {}; pointers.version = NVD_DISPLAY_INTERFACE_VERSION;
     const OSSymbol *name = OSSymbol::withCStringNoCopy(NVD_DISPLAY_INTERFACE_NAME);
     IOReturn result = name ? provider->callPlatformFunction(name,false,&pointers,nullptr,nullptr,nullptr) : kIOReturnNoMemory;
@@ -42,6 +44,18 @@ bool NvdFramebuffer::initialize(IOService *provider) {
     name = OSSymbol::withCStringNoCopy(NVD_RM_INTERFACE_NAME);
     result = name ? provider->callPlatformFunction(name,false,&rm,nullptr,nullptr,nullptr) : kIOReturnNoMemory;
     OSSafeReleaseNULL(name); if (result) return false;
+    yieldApi.version=NVD_YIELD_INTERFACE_VERSION;yieldApi.bytes=sizeof(yieldApi);
+    name=OSSymbol::withCStringNoCopy(NVD_YIELD_INTERFACE_NAME);
+    result=name?provider->callPlatformFunction(name,false,&yieldApi,nullptr,nullptr,nullptr):kIOReturnNoMemory;
+    OSSafeReleaseNULL(name);
+    if(result || !yieldApi.begin || !yieldApi.end || !yieldApi.totals)yieldApi={};
+    ceApi.version=NVD_CE_DIAGNOSTIC_VERSION;ceApi.bytes=sizeof(ceApi);
+    name=OSSymbol::withCStringNoCopy(NVD_CE_DIAGNOSTIC_NAME);
+    result=name?provider->callPlatformFunction(name,false,&ceApi,nullptr,nullptr,nullptr):kIOReturnNoMemory;
+    OSSafeReleaseNULL(name);
+    if(result || !ceApi.copyState || !ceApi.readLink)ceApi={};
+    // Diagnostic capability refusal never changes display admission.
+    boundarySession=nvd_boot_id();setProperty("NVDBoundaryEpoch",boundarySession,64);
     OSNumber *gpu = OSDynamicCast(OSNumber,provider->getProperty("gpu-id")); if (!gpu) return false;
     NvKmsKapiAllocateDeviceParams params = {}; params.gpuId = gpu->unsigned32BitValue(); params.privateData = this; params.eventCallback = event;
     device = kms->allocateDevice(&params); if (!device || !kms->grabOwnership(device)) return false;
@@ -224,6 +238,8 @@ bool NvdFramebuffer::applyBoot(unsigned index) {
     vblank=kms->registerVblankIntrCallback(device,head,hardwareVblank,(NvU64)(uintptr_t)this);
     if(!vblank) { quarantineDevice();note(NVD_MODE_END,kIOReturnUnsupported);IOLog("NVDisplayOnly: hardware VBL callback unavailable; refusing this mode\n");return false; }
     engine=OSTypeAlloc(NvdOutputEngine);
+    if(engine)engine->setYieldDiagnostics(yieldApi);
+    if(engine)engine->setCeDiagnostics(ceApi);
     if(!engine || !engine->init() || !engine->configure(&rm,kms,device,head,display,&modes[current],rowBytes(current),epoch,&events)) {
         quarantineDevice();if(engine)engine->release();engine=nullptr;note(NVD_MODE_END,kIOReturnNoResources);return false;
     }
@@ -451,29 +467,68 @@ IOReturn NvdFramebuffer::setInterruptState(void *entry,UInt32 enabled) {
     IOInterruptState flags=IOSimpleLockLockDisableInterrupt(callbackLock);((Interrupt *)entry)->enabled=enabled!=0;
     IOSimpleLockUnlockEnableInterrupt(callbackLock,flags);return kIOReturnSuccess;
 }
-void NvdFramebuffer::deliver(Interrupt &entry) {
+bool NvdFramebuffer::deliver(Interrupt &entry,uint64_t *started) {
     IOInterruptState flags=IOSimpleLockLockDisableInterrupt(callbackLock);
     Interrupt callback=entry;bool call=!__atomic_load_n(&stopping,__ATOMIC_ACQUIRE) && entry.enabled && entry.proc;
     if(call)++entry.active;IOSimpleLockUnlockEnableInterrupt(callbackLock,flags);
-    if(call) { callback.proc(callback.target,callback.ref);flags=IOSimpleLockLockDisableInterrupt(callbackLock);
+    if(call) { if(started)*started=mach_absolute_time();callback.proc(callback.target,callback.ref);flags=IOSimpleLockLockDisableInterrupt(callbackLock);
         --entry.active;IOSimpleLockUnlockEnableInterrupt(callbackLock,flags); }
+    return call;
 }
 void NvdFramebuffer::hardwareVblank(NvU64 opaque,NvU64) {
     auto *me=(NvdFramebuffer *)(uintptr_t)opaque;
     IOInterruptState flags=IOSimpleLockLockDisableInterrupt(me->callbackLock);
     IOInterruptEventSource *delivery=__atomic_load_n(&me->stopping,__ATOMIC_ACQUIRE)?nullptr:me->vblDelivery;
-    if(delivery)++me->nativeCallbacks;IOSimpleLockUnlockEnableInterrupt(me->callbackLock,flags);
+    if(delivery) {
+        uint64_t now=mach_absolute_time();if(!me->pendingVbl)me->firstVblTick=now;
+        me->lastVblTick=now;++me->pendingVbl;++me->nativeCallbacks;
+        __atomic_fetch_add(&me->vblObserved,1,__ATOMIC_RELAXED);
+    }
+    IOSimpleLockUnlockEnableInterrupt(me->callbackLock,flags);
     // Only enqueue from NVKMS. Never invoke the graphics family under an RM/KMS callback lock.
     if(delivery) { delivery->interruptOccurred(nullptr,nullptr,0);flags=IOSimpleLockLockDisableInterrupt(me->callbackLock);
         --me->nativeCallbacks;IOSimpleLockUnlockEnableInterrupt(me->callbackLock,flags); }
 }
-void NvdFramebuffer::deliverVblank(OSObject *owner,IOInterruptEventSource *,int) { auto *me=(NvdFramebuffer *)owner;me->deliver(me->vbl); }
+void NvdFramebuffer::deliverVblank(OSObject *owner,IOInterruptEventSource *,int count) {
+    auto *me=(NvdFramebuffer *)owner;
+    IOInterruptState state=IOSimpleLockLockDisableInterrupt(me->callbackLock);
+    uint64_t pending=me->pendingVbl,first=me->firstVblTick,last=me->lastVblTick;
+    me->pendingVbl=0;me->firstVblTick=me->lastVblTick=0;
+    IOSimpleLockUnlockEnableInterrupt(me->callbackLock,state);
+    uint64_t action=__atomic_add_fetch(&me->vblActions,1,__ATOMIC_RELAXED),started=0;
+    bool delivered=me->deliver(me->vbl,&started);
+    bool available=delivered && pending,valid=available && last>=first && started>=first && started>=last;
+    uint64_t oldest=0,newest=0;
+    if(valid) { absolutetime_to_nanoseconds(started-first,&oldest);absolutetime_to_nanoseconds(started-last,&newest); }
+    if(available)nvd_timing_record(me->vblTiming,oldest,valid,true);
+    if(!delivered)__atomic_fetch_add(&me->vblUndelivered,1,__ATOMIC_RELAXED);
+    if(count>0)__atomic_fetch_add(&me->vblSignals,(uint64_t)count,__ATOMIC_RELAXED);
+    bool skew=count<=0 || (uint64_t)count!=pending,batched=pending>1 || count>1;
+    if(skew)__atomic_fetch_add(&me->vblSkew,1,__ATOMIC_RELAXED);
+    if(batched)__atomic_fetch_add(&me->vblBatched,1,__ATOMIC_RELAXED);
+    bool late=valid && oldest>=250000ull,sampled=!(action&31u);
+    if(sampled || late || batched || skew || !available || !valid) {
+        NvdLogRecord r={};r.tick=delivered?started:mach_absolute_time();r.session=me->boundarySession;
+        r.head=me->head;r.frame=action;r.kind=NVD_VBL_DELIVERY;r.value0=oldest;r.value1=pending;
+        r.flags=(available?NVD_BOUNDARY_AVAILABLE:0)|(available && !valid?NVD_BOUNDARY_CLOCK_INVALID:0)|
+            (batched?NVD_BOUNDARY_BATCHED:0)|(skew?NVD_BOUNDARY_COUNT_SKEW:0)|
+            (sampled?NVD_BOUNDARY_SAMPLED:0)|(late?NVD_BOUNDARY_LATE:0);
+        nvd_log_write(&me->events,r);r.kind=NVD_VBL_SIGNALS;r.value0=(uint64_t)(int64_t)count;r.value1=newest;
+        nvd_log_write(&me->events,r);
+    }
+}
 void NvdFramebuffer::event(const NvKmsKapiEvent *event) { if(!event || !event->privateData)return;auto *me=(NvdFramebuffer *)event->privateData;__atomic_store_n(&me->changed,1,__ATOMIC_RELEASE); }
 void NvdFramebuffer::service(OSObject *owner,IOTimerEventSource *timer) {
     auto *me=(NvdFramebuffer *)owner;if(__atomic_load_n(&me->stopping,__ATOMIC_ACQUIRE))return;
+    me->sampleDeviceLink(); // No framebuffer capture gate held across the PCI config read.
     if(IORecursiveLockTryLock(me->gate)) {
         uint64_t frames=me->engine?me->engine->acceptedFrames():0;
         uint64_t transactions=__atomic_load_n(&me->displayTransactions,__ATOMIC_RELAXED);
+        uint64_t now=mach_absolute_time(),elapsed=0;
+        absolutetime_to_nanoseconds(now-me->publishedWorkerTick,&elapsed);
+        if(me->engine && (!me->publishedWorkerTick || elapsed>=1000000000ull)) {
+            me->engine->publishScheduling(me);me->publishBoundaries();me->publishedWorkerTick=now;
+        }
         IORecursiveLockUnlock(me->gate);
         if(transactions!=me->publishedTransactions) {
             if(transactions && (!me->publishedTransactions || me->publishedTransactions==UINT64_MAX))IOLog("NVDisplayOnly: first desktop transaction reached native framebuffer\n");
@@ -493,9 +548,61 @@ void NvdFramebuffer::service(OSObject *owner,IOTimerEventSource *timer) {
     timer->setTimeoutMS(100);
 }
 
+void NvdFramebuffer::sampleDeviceLink() {
+    uint64_t start=mach_absolute_time(),elapsed=0;
+    if(linkSampleAt && start>=linkSampleAt) {
+        absolutetime_to_nanoseconds(start-linkSampleAt,&elapsed);if(elapsed<1000000000ull)return;
+    }
+    linkSampleAt=start;uint32_t raw=0;
+    uint32_t result=ceApi.readLink?ceApi.readLink(ceApi.deviceContext,&raw):(uint32_t)NVD_LINK_NO_INTERFACE;
+    uint64_t end=mach_absolute_time(),ns=0;bool valid=end>=start;
+    if(valid)absolutetime_to_nanoseconds(end-start,&ns);
+    nvd_timing_record(linkTiming,ns,valid,result==NVD_LINK_OK);
+    linkResult=result;linkRaw=result==NVD_LINK_OK?raw:0;linkSampleTick=end;
+    NvdLogRecord r={};r.tick=end;r.session=boundarySession;r.head=head;r.kind=NVD_DEVICE_LINK;
+    r.value0=linkRaw;r.value1=ns;r.result=(int)result;
+    r.flags=(result==NVD_LINK_OK?NVD_BOUNDARY_AVAILABLE:0)|(valid?0:NVD_BOUNDARY_CLOCK_INVALID);
+    nvd_log_write(&events,r);
+}
+void NvdFramebuffer::recordSource(unsigned kind,uint64_t operation,uint64_t start,uint64_t end,int result) {
+    uint64_t ns=0;bool valid=end>=start;if(valid)absolutetime_to_nanoseconds(end-start,&ns);
+    nvd_timing_record(sourceTiming[kind==NVD_SOURCE_LOCK_CALL?0:1],ns,valid,result==0);
+    NvdLogRecord r={};r.tick=end;r.session=boundarySession;r.head=head;r.frame=operation;r.kind=kind;
+    r.value0=ns;r.result=result;r.flags=NVD_BOUNDARY_AVAILABLE|(valid?0:NVD_BOUNDARY_CLOCK_INVALID);
+    nvd_log_write(&events,r);
+}
+void NvdFramebuffer::publishBoundaries() {
+    const char *linkKeys[]={"NVDLinkReadCalls","NVDLinkReadTotalNs","NVDLinkReadMaxNs","NVDLinkReadSlowCalls",
+        "NVDLinkReadFailures","NVDLinkReadInvalidClocks","NVDLinkLastResult","NVDLinkStatusRaw","NVDLinkAvailable","NVDLinkSampleTick"};
+    uint64_t linkValues[]={linkTiming.calls,linkTiming.totalNs,linkTiming.maxNs,linkTiming.slow,
+        linkTiming.failures,linkTiming.invalidClocks,linkResult,linkRaw,linkResult==NVD_LINK_OK,linkSampleTick};
+    for(unsigned i=0;i<10;++i)if(linkValues[i]!=publishedLink[i] && setProperty(linkKeys[i],linkValues[i],64))publishedLink[i]=linkValues[i];
+    const char *prefixes[]={"NVDSourceLock","NVDSourceCapture"};
+    const char *suffixes[]={"Calls","TotalNs","MaxNs","SlowCalls","Failures","InvalidClocks"};
+    for(unsigned i=0;i<2;++i) {
+        auto &s=sourceTiming[i];uint64_t values[]={__atomic_load_n(&s.calls,__ATOMIC_RELAXED),__atomic_load_n(&s.totalNs,__ATOMIC_RELAXED),
+            __atomic_load_n(&s.maxNs,__ATOMIC_RELAXED),__atomic_load_n(&s.slow,__ATOMIC_RELAXED),
+            __atomic_load_n(&s.failures,__ATOMIC_RELAXED),__atomic_load_n(&s.invalidClocks,__ATOMIC_RELAXED)};
+        for(unsigned j=0;j<6;++j)if(values[j]!=publishedSource[i][j]) {
+            char key[64];snprintf(key,sizeof(key),"%s%s",prefixes[i],suffixes[j]);
+            if(setProperty(key,values[j],64))publishedSource[i][j]=values[j];
+        }
+    }
+    const char *keys[]={"NVDVblObserved","NVDVblActions","NVDVblSignals","NVDVblBatchedActions","NVDVblCountSkew",
+        "NVDVblUndelivered","NVDVblTimedDeliveries","NVDVblTotalDelayNs","NVDVblMaxDelayNs","NVDVblLateDeliveries","NVDVblInvalidClocks"};
+    uint64_t values[]={__atomic_load_n(&vblObserved,__ATOMIC_RELAXED),__atomic_load_n(&vblActions,__ATOMIC_RELAXED),
+        __atomic_load_n(&vblSignals,__ATOMIC_RELAXED),__atomic_load_n(&vblBatched,__ATOMIC_RELAXED),
+        __atomic_load_n(&vblSkew,__ATOMIC_RELAXED),__atomic_load_n(&vblUndelivered,__ATOMIC_RELAXED),
+        __atomic_load_n(&vblTiming.calls,__ATOMIC_RELAXED),__atomic_load_n(&vblTiming.totalNs,__ATOMIC_RELAXED),
+        __atomic_load_n(&vblTiming.maxNs,__ATOMIC_RELAXED),__atomic_load_n(&vblTiming.slow,__ATOMIC_RELAXED),
+        __atomic_load_n(&vblTiming.invalidClocks,__ATOMIC_RELAXED)};
+    for(unsigned i=0;i<11;++i)if(values[i]!=publishedVbl[i] && setProperty(keys[i],values[i],64))publishedVbl[i]=values[i];
+}
 bool NvdFramebuffer::capture(IOSurface *surface,const NvdHostSource &preparedSource) {
+    uint64_t captureStart=mach_absolute_time();
     uint64_t op=nvd_boot_enter(NVD_B_CAPTURE,0,preparedSource.id,preparedSource.width,preparedSource.height);
     auto finish=[&](bool ok,NvdBootReason reason,uint64_t a=0,uint64_t b=0) {
+        recordSource(NVD_SOURCE_CAPTURE,op,captureStart,mach_absolute_time(),ok?0:(int)reason);
         nvd_boot_record(op,NVD_B_CAPTURE,true,NVD_D_BOOL,ok,reason,0,preparedSource.id,a,b);return ok;
     };
     if(!surface || surface->getPixelFormat()!=0x42475241u)return finish(false,NVD_R_FORMAT);
@@ -503,7 +610,9 @@ bool NvdFramebuffer::capture(IOSurface *surface,const NvdHostSource &preparedSou
     // access still needs IOSurface cache synchronization; IOMD::prepare alone
     // pins pages and does not wait for AMD to finish writing them.
     unsigned seed=0;
+    uint64_t lockStart=mach_absolute_time();
     IOReturn lockResult=surface->lockSurface(1,&seed);
+    uint64_t lockEnd=mach_absolute_time();recordSource(NVD_SOURCE_LOCK_CALL,op,lockStart,lockEnd,(int)lockResult);
     nvd_boot_record(op,NVD_B_SURFACE_LOCK,true,NVD_D_IOR,lockResult,NVD_R_SURFACE_LOCK,0,preparedSource.id,seed);
     if(lockResult!=kIOReturnSuccess)return finish(false,NVD_R_SURFACE_LOCK);
     auto unlock=[&]() {
@@ -537,7 +646,7 @@ bool NvdFramebuffer::capture(IOSurface *surface,const NvdHostSource &preparedSou
             } else reason=NVD_R_MEMORY_PREPARE;
         } else if(!map)reason=NVD_R_MEMORY_LENGTH;
         if(map) {
-            if(map->getLength()>=bytes) { ok=engine->capture((const void *)map->getVirtualAddress(),bytes);reason=ok?NVD_R_NONE:NVD_R_SNAPSHOT; }
+            if(map->getLength()>=bytes) { ok=engine->capture((const void *)map->getVirtualAddress(),bytes,op,boundarySession);reason=ok?NVD_R_NONE:NVD_R_SNAPSHOT; }
             else reason=NVD_R_MAP_LENGTH;
         }
     } else if(!__atomic_load_n(&stopping,__ATOMIC_ACQUIRE) && powered && connected && !quarantine && engine)reason=NVD_R_MODE;

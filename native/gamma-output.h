@@ -1,6 +1,7 @@
 /* Owned by the framebuffer until its KAPI device is safely released.
- * Caller holds the framebuffer gate. With an engine, update() also executes
- * on the engine workloop: no simultaneous pixel/color KMS submissions. */
+ * Caller holds the framebuffer gate. With an engine, update() also holds
+ * its workloop gate: no simultaneous pixel/color KMS submissions. runAction
+ * serializes the caller; it does not dispatch onto the workloop thread. */
 #pragma once
 #include <IOKit/IOLib.h>
 #include <IOKit/IOService.h>

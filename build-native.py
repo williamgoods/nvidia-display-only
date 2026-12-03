@@ -44,7 +44,9 @@ def build(ogkm, out):
     source=out/'source';source.mkdir()
     for name in ('native','include'):shutil.copytree(HERE/name,source/name)
     (source/'tools').mkdir();shutil.copyfile(HERE/'tools/collect-log.m',source/'tools/collect-log.m')
-    for name in ('prepare-native-core.py','build-native.py'):shutil.copyfile(HERE/name,source/name)
+    for name in ('prepare-native-core.py','build-native.py','joint-build.json'):shutil.copyfile(HERE/name,source/name)
+    joint=json.loads((source/'joint-build.json').read_text());assert joint['nvidiaVersion']==version
+    assert '#define NVD_JOINT_PAIR "'+joint['pair']+'"' in (source/'native/version.h').read_text()
     spec=importlib.util.spec_from_file_location('extract_core',source/'prepare-native-core.py')
     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
     module.HERE=source;module.ROOT=ROOT
@@ -56,7 +58,7 @@ def build(ogkm, out):
     run(['bash',out/'core-source/native-build.txt',out/'core-source',ogkm,out/'core-build'],out/'core-build.log')
     kext=out/'NVDCore.kext';shutil.copytree(out/'core-build/NVRM.kext',kext)
     (kext/'Contents/MacOS/NVRM').rename(kext/'Contents/MacOS/NVDCore')
-    info=plistlib.loads((kext/'Contents/Info.plist').read_bytes());info.update(CFBundleExecutable='NVDCore',CFBundleName='NVDCore')
+    info=plistlib.loads((kext/'Contents/Info.plist').read_bytes());info.update(CFBundleExecutable='NVDCore',CFBundleName='NVDCore',JointOutputBuild=joint['pair'])
     (kext/'Contents/Info.plist').write_bytes(plistlib.dumps(info))
     core_symbols=subprocess.check_output(['xcrun','nm',str(kext/'Contents/MacOS/NVDCore')],text=True)
     for unwanted in ('NVRMUserClient','IOAccelNVRMBridge','nvrm_gpuva_alloc','nvrm_surfshare_rm','nvrm_pmgr_configure_tgp'):
@@ -80,6 +82,7 @@ def build(ogkm, out):
             'NvdDesktopBridge':dict(CFBundleIdentifier='local.nvdisplay.output',IOClass='NvdBridge',IOProviderClass='IOPCIDevice',
                 IOPCIPrimaryMatch='0x000010de&0x0000ffff',IOPCIClassMatch='0x03000000&0xff000000',IOMatchCategory='IOAccelerator',IOProbeScore=2000)})
     info['OSBundleLibraries']['local.nvdisplay.core']=version
+    info['JointOutputBuild']=joint['pair']
     info['OSBundleLibraries']['com.apple.AppleGraphicsDeviceControl']='1.0.0'
     (output/'Contents/Info.plist').write_bytes(plistlib.dumps(info))
     run(['xcrun','clang','-DNVD_NATIVE_ONLY=1','-I'+str(source/'include'),'-fobjc-arc','-Wall','-Wextra','-Werror',

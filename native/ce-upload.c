@@ -34,6 +34,7 @@ struct NvdCeUpload {
     NvdCeRun *runs; NvU32 runCount;
     NvU64 bytes, work, started;
     NvU32 state;
+    NvdCeTrace trace;
 };
 
 /* Every entry has its own RM thread state. The caller may sleep between polls;
@@ -116,12 +117,24 @@ NV_STATUS nvd_ce_upload_open(void *opaque, NvU32 client, NvU32 memory,
     *out = upload; return NV_OK;
 }
 
+int nvd_ce_upload_trace(const NvdCeUpload *upload,NvdCeTrace *out) {
+    if(!upload || !out || out->version!=NVD_CE_DIAGNOSTIC_VERSION || out->bytes!=sizeof(*out) ||
+        !(upload->trace.flags&NVD_CE_TRACE_PLAN))return 0;
+    *out=upload->trace;return 1;
+}
 static NV_STATUS transfer(NvdCeUpload *upload, NvBool readback) {
     NvdRmScope scope; NV_STATUS status;
     CEUTILS_MEMCOPY_PARAMS params = {0};
     if (!upload || upload->state != NVD_CE_READY) return NV_ERR_INVALID_STATE;
+    portMemSet(&upload->trace,0,sizeof(upload->trace));
+    upload->trace.version=NVD_CE_DIAGNOSTIC_VERSION;upload->trace.bytes=sizeof(upload->trace);
+    upload->trace.flags=NVD_CE_TRACE_PLAN;upload->trace.runs=upload->runCount;upload->trace.bytesTotal=upload->bytes;
     status = enter(&scope, upload->gpu);
     if (status == NV_OK) {
+        upload->trace.submittedBefore=upload->ce->lastSubmittedPayload;
+        // Cached vendor value; do not add a hardware completion read at submit.
+        upload->trace.completedBefore=upload->ce->lastCompletedPayload;
+        upload->trace.flags|=NVD_CE_TRACE_BASE;
         upload->state = NVD_CE_UNCERTAIN; upload->started = osGetMonotonicTimeNs();
         for(NvU32 i=0;i<upload->runCount && status==NV_OK;++i) {
             portMemSet(&params,0,sizeof(params));NvdCeRun *run=&upload->runs[i];
@@ -130,10 +143,14 @@ static NV_STATUS transfer(NvdCeUpload *upload, NvBool readback) {
             params.srcOffset=readback?run->offset:0;params.dstOffset=readback?0:run->offset;
             params.length=run->bytes;params.flags=NV0050_CTRL_MEMSET_FLAGS_ASYNC;
             status=ceutilsMemcopy(upload->ce,&params);
-            if(status==NV_OK && params.submittedWorkId)upload->work=params.submittedWorkId;
+            if(status==NV_OK && params.submittedWorkId) {
+                upload->work=params.submittedWorkId;upload->trace.targetWork=params.submittedWorkId;
+                upload->trace.flags|=NVD_CE_TRACE_PARTIAL;
+            }
             else if(status==NV_OK)status=NV_ERR_INVALID_STATE;
         }
-        if(status==NV_OK)upload->state=NVD_CE_IN_FLIGHT;
+        upload->trace.submittedAfter=upload->ce->lastSubmittedPayload;
+        if(status==NV_OK) { upload->state=NVD_CE_IN_FLIGHT;upload->trace.flags|=NVD_CE_TRACE_SUBMITTED; }
         /* On ANY failed submission retain descriptors and backing allocations.
          * CeUtils may already have queued part of the copy before failing. */
     }
@@ -148,9 +165,14 @@ NV_STATUS nvd_ce_upload_poll(NvdCeUpload *upload, NvBool *completed, NvU64 *wall
     *completed = NV_FALSE; if (wallNs) *wallNs = 0;
     if (upload->state != NVD_CE_IN_FLIGHT) return NV_ERR_INVALID_STATE;
     status = enter(&scope, upload->gpu);
-    if (status == NV_OK && ceutilsUpdateProgress(upload->ce) >= upload->work) {
-        upload->state = NVD_CE_READY; *completed = NV_TRUE;
-        if (wallNs) *wallNs = osGetMonotonicTimeNs() - upload->started;
+    if (status == NV_OK) {
+        NvU64 progress=ceutilsUpdateProgress(upload->ce);
+        upload->trace.observedCompleted=progress;upload->trace.sharedSubmitted=upload->ce->lastSubmittedPayload;
+        ++upload->trace.pollCount;upload->trace.flags|=NVD_CE_TRACE_POLL;
+        if(progress>=upload->work) {
+            upload->state = NVD_CE_READY; *completed = NV_TRUE;upload->trace.flags|=NVD_CE_TRACE_COMPLETE;
+            if (wallNs) *wallNs = osGetMonotonicTimeNs() - upload->started;
+        }
     }
     leave(&scope); return status;
 }

@@ -11,12 +11,19 @@ nvd_ogkm=
 nvd_out=
 nvd_pristine=
 nvd_foundation=
+nvd_deps=
+nvd_firmware=
+nvd_reuse=
 
 usage() {
   printf '%s\n' \
     'Nix apps (Intel macOS only; no installation):' \
     '  nix run .#doctor [--project PATH]' \
     '  nix run .#verify [--project PATH]' \
+    '  nix run .#verify-nootedred [--project PATH]' \
+    '  nix run .#joint-deps -- --out NEW_PATH [--project PATH]' \
+    '  nix run .#build-nootedred -- --deps PATH --firmware-source PATH --out NEW_PATH' \
+    '  nix run .#build-joint -- --ogkm PATH --deps PATH --firmware-source PATH --out NEW_PATH' \
     '  nix run .#foundation -- --pristine PATH --out NEW_PATH [--project PATH]' \
     '  nix run .#rebuild-kms -- --foundation PATH [--project PATH]' \
     '  nix run .#build -- --ogkm PATH [--out NEW_PATH] [--project PATH]' \
@@ -27,7 +34,7 @@ stop() { printf 'STOP: %s\n' "$*" >&2; exit 2; }
 while (($#)); do
   case "$1" in
     --help|-h) usage; exit 0 ;;
-    --project|--ogkm|--out|--pristine|--foundation)
+    --project|--ogkm|--out|--pristine|--foundation|--deps|--firmware-source|--reuse-native)
       (($# >= 2)) || stop "missing value for $1"
       case "$1" in
         --project) nvd_project=$2 ;;
@@ -35,6 +42,9 @@ while (($#)); do
         --out) nvd_out=$2 ;;
         --pristine) nvd_pristine=$2 ;;
         --foundation) nvd_foundation=$2 ;;
+        --deps) nvd_deps=$2 ;;
+        --firmware-source) nvd_firmware=$2 ;;
+        --reuse-native) nvd_reuse=$2 ;;
       esac
       shift 2 ;;
     *) stop "unknown argument: $1" ;;
@@ -68,6 +78,11 @@ case "$nvd_action" in
     python3 --version ;;
   verify)
     exec bash "$nvd_project/verify.sh" ;;
+  verify-nootedred)
+    exec python3 "$nvd_project/tools/verify-nootedred.py" ;;
+  joint-deps)
+    new_output
+    exec python3 "$nvd_project/tools/prepare-joint-deps.py" --out "$nvd_out" ;;
   foundation)
     [[ -n "$nvd_pristine" && -d "$nvd_pristine" ]] || stop '--pristine source is required'
     nvd_pristine=$(cd "$nvd_pristine" && pwd -P)
@@ -90,5 +105,16 @@ case "$nvd_action" in
     [[ -n "$nvd_out" ]] || nvd_out=$nvd_project/out/nix-native
     new_output
     exec python3 "$nvd_project/build-native.py" --ogkm "$nvd_ogkm" --out "$nvd_out" ;;
+  build-nootedred)
+    [[ -n "$nvd_deps" && -d "$nvd_deps" && -n "$nvd_firmware" && -d "$nvd_firmware" ]] || stop '--deps and --firmware-source are required'
+    new_output
+    exec python3 "$nvd_project/tools/build-nootedred.py" --deps "$nvd_deps" --firmware-source "$nvd_firmware" --out "$nvd_out" ;;
+  build-joint)
+    [[ -n "$nvd_deps" && -d "$nvd_deps" && -n "$nvd_firmware" && -d "$nvd_firmware" && -n "$nvd_ogkm" && -d "$nvd_ogkm" ]] || stop '--ogkm, --deps and --firmware-source are required'
+    version_check "$nvd_ogkm"
+    new_output
+    nvd_extra=()
+    [[ -z "$nvd_reuse" ]] || nvd_extra=(--reuse-native "$nvd_reuse")
+    exec python3 "$nvd_project/tools/build-joint.py" --ogkm "$nvd_ogkm" --deps "$nvd_deps" --firmware-source "$nvd_firmware" --out "$nvd_out" "${nvd_extra[@]}" ;;
   *) usage; stop 'unknown action' ;;
 esac

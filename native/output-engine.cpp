@@ -1,20 +1,21 @@
 /* All transfers are system-memory -> private VRAM through the RM Copy Engine.
- * One private work loop owns DMA/flip state; producer threads only fill snapshots.
- * No work on the producer thread waits for GPU completion or display locks. */
+ * The private workloop gate serializes DMA/flip state; frame producers fill snapshots.
+ * capture() does not wait for GPU completion. Synchronous Gamma uses this same gate. */
 #include "output-engine.h"
 #include "gamma-output.h"
 #include <mach/mach_time.h>
 #include <mach/thread_policy.h>
 #include <IOKit/IOMapper.h>
+#include <IOKit/IOService.h>
 extern "C" void absolutetime_to_nanoseconds(uint64_t, uint64_t *);
 extern "C" void nanoseconds_to_absolutetime(uint64_t, uint64_t *);
 extern "C" kern_return_t thread_policy_set(thread_t,thread_policy_flavor_t,thread_policy_t,mach_msg_type_number_t);
 OSDefineMetaClassAndStructors(NvdOutputEngine, OSObject)
 
-void NvdOutputEngine::note(unsigned kind, uint64_t frame, uint64_t a, uint64_t b, int result) {
+void NvdOutputEngine::note(unsigned kind, uint64_t frame, uint64_t a, uint64_t b, int result, unsigned flags) {
     if (!log) return;
     NvdLogRecord r = {}; r.tick = mach_absolute_time(); r.session = session; r.frame = frame;
-    r.kind = kind; r.head = head; r.value0 = a; r.value1 = b; r.result = result;
+    r.kind = kind; r.head = head; r.value0 = a; r.value1 = b; r.result = result; r.flags = flags;
     if(kind==NVD_DMA_FENCE)r.flags|=NVD_HOST_CPU_UNAVAILABLE;
     nvd_log_write(log, r);
 }
@@ -69,16 +70,22 @@ bool NvdOutputEngine::configure(const NvdRMInterface *api, NvKmsKapiFunctionsTab
     if (!verifyTargets()) return false;
     loop = IOWorkLoop::workLoop(); if (!loop) return false;
     wake = IOInterruptEventSource::interruptEventSource(this, wakeAction);
-    timer = IOTimerEventSource::timerEventSource(this, timerAction);
+    // Default timers call their action on a shared kernel callout thread. Signal
+    // this workloop instead, so completion polls use its configured thread policy.
+    timer = IOTimerEventSource::timerEventSource(kIOTimerEventSourceOptionsPriorityWorkLoop, this, timerAction);
     if (!wake || !timer || loop->addEventSource(wake) != kIOReturnSuccess || loop->addEventSource(timer) != kIOReturnSuccess) return false;
-    uint64_t periodNs=(uint64_t)mode.timings.hTotal*mode.timings.vTotal*1000000000ull/mode.timings.pixelClockHz;
-    uint64_t period=0,budget=0;nanoseconds_to_absolutetime(periodNs,&period);
-    nanoseconds_to_absolutetime(periodNs/4<1500000ull?periodNs/4:1500000ull,&budget);
+    workerPeriodNs=(uint64_t)mode.timings.hTotal*mode.timings.vTotal*1000000000ull/mode.timings.pixelClockHz;
+    workerBudgetNs=workerPeriodNs/4<1500000ull?workerPeriodNs/4:1500000ull;
+    uint64_t period=0,budget=0;nanoseconds_to_absolutetime(workerPeriodNs,&period);
+    nanoseconds_to_absolutetime(workerBudgetNs,&budget);
+    workerPolicyResult=KERN_INVALID_ARGUMENT;
     if(period && period<=UINT32_MAX && budget && budget<=UINT32_MAX) {
         thread_time_constraint_policy_data_t policy={(uint32_t)period,(uint32_t)budget,(uint32_t)period,TRUE};
-        kern_return_t status=thread_policy_set(loop->getThread(),THREAD_TIME_CONSTRAINT_POLICY,(thread_policy_t)&policy,THREAD_TIME_CONSTRAINT_POLICY_COUNT);
-        IOLog("NVDisplayOnly: private transfer worker policy result %d, period %llu ns\n",status,periodNs);
+        workerPolicyResult=thread_policy_set(loop->getThread(),THREAD_TIME_CONSTRAINT_POLICY,(thread_policy_t)&policy,THREAD_TIME_CONSTRAINT_POLICY_COUNT);
     }
+    note(NVD_WORKER_POLICY,0,workerPeriodNs,workerBudgetNs,workerPolicyResult);
+    IOLog("NVDisplayOnly: private transfer worker policy result %d, period %llu ns, budget %llu ns; workloop timers\n",
+        workerPolicyResult,workerPeriodNs,workerBudgetNs);
     retain(); workerReference = true; wake->enable(); note(NVD_SESSION_OPEN, 0, bytes, pitch);
     return true;
 }
@@ -123,7 +130,7 @@ bool NvdOutputEngine::verifyTargets() {
     IOLog("NVDisplayOnly: native CE full-frame upload/readback verified for all three private targets\n");return true;
 }
 
-bool NvdOutputEngine::capture(const void *source, uint64_t length) {
+bool NvdOutputEngine::capture(const void *source, uint64_t length,uint64_t sourceOperation,uint64_t sourceSession) {
     if (!source || length != bytes || !lock || !wake) return false;
     SnapshotTicket ticket = {};
     IOLockLock(lock);
@@ -134,6 +141,7 @@ bool NvdOutputEngine::capture(const void *source, uint64_t length) {
     IOLockUnlock(lock);
     if (!accepted) return false;
     note(NVD_PRESENT, ticket.sequence); note(NVD_SNAPSHOT_BEGIN, ticket.sequence, bytes);
+    if(sourceOperation)note(NVD_SOURCE_LINK,ticket.sequence,sourceOperation,sourceSession);
     bcopy(source, sources[ticket.slot].memory->getBytesNoCopy(), (size_t)bytes);
     note(NVD_SNAPSHOT_END, ticket.sequence);
     IOLockLock(lock);
@@ -147,14 +155,169 @@ bool NvdOutputEngine::capture(const void *source, uint64_t length) {
     return published;
 }
 
-void NvdOutputEngine::wakeAction(OSObject *owner, IOInterruptEventSource *, int) { ((NvdOutputEngine *)owner)->step(); }
-void NvdOutputEngine::timerAction(OSObject *owner, IOTimerEventSource *) { ((NvdOutputEngine *)owner)->step(); }
+void NvdOutputEngine::wakeAction(OSObject *owner, IOInterruptEventSource *, int) {
+    auto *me=(NvdOutputEngine *)owner;me->cancelPoll();me->step();
+}
+void NvdOutputEngine::timerAction(OSObject *owner, IOTimerEventSource *) {
+    auto *me=(NvdOutputEngine *)owner;if(me->pollExpired())me->step();
+}
+void NvdOutputEngine::cancelPoll() {
+    if(!pollArmed)return;
+    pollArmed=false;__atomic_fetch_add(&pollCancelled,1,__ATOMIC_RELAXED);
+    if(timer)timer->cancelTimeout();
+}
+void NvdOutputEngine::schedulePoll(unsigned microseconds, unsigned reason) {
+    cancelPoll();uint64_t interval=0,now=mach_absolute_time(),requested=(uint64_t)microseconds*1000;
+    nanoseconds_to_absolutetime(requested,&interval);
+    IOReturn result=kIOReturnBadArgument;
+    if(timer && interval && now<=UINT64_MAX-interval && (reason==NVD_POLL_DMA || reason==NVD_POLL_FLIP)) {
+        pollArmedAt=now;pollDeadline=now+interval;pollFrame=sourceTicket.sequence;pollReason=reason;pollArmed=true;
+        result=timer->wakeAtTime(pollDeadline);
+    }
+    if(result!=kIOReturnSuccess) {
+        pollArmed=false;
+        note(NVD_WORKER_POLL,sourceTicket.sequence,requested,0,(int)result,reason|NVD_POLL_ARM_FAILED);
+        fault((int)result);return;
+    }
+    __atomic_fetch_add(&pollArms,1,__ATOMIC_RELAXED);
+}
+bool NvdOutputEngine::pollExpired() {
+    // A producer wake can cancel a timer whose signal is already queued. Never
+    // attribute that stale callback to a different frame or execute extra work.
+    if(!pollArmed)return false;
+    pollArmed=false;uint64_t now=mach_absolute_time(),elapsed=0,requested=0,late=0;
+    absolutetime_to_nanoseconds(now>=pollArmedAt?now-pollArmedAt:0,&elapsed);
+    absolutetime_to_nanoseconds(pollDeadline-pollArmedAt,&requested);
+    absolutetime_to_nanoseconds(now>pollDeadline?now-pollDeadline:0,&late);
+    uint64_t count=__atomic_add_fetch(&pollCallbacks,1,__ATOMIC_RELAXED);
+    if(late>__atomic_load_n(&pollMaxLatenessNs,__ATOMIC_RELAXED))__atomic_store_n(&pollMaxLatenessNs,late,__ATOMIC_RELAXED);
+    bool delayed=late>=250000ull;
+    if(delayed)__atomic_fetch_add(&pollLateCallbacks,1,__ATOMIC_RELAXED);
+    // Log 1/32 ordinary callbacks, plus >=250us lateness and all arm failures.
+    // Counters include every callback; logged percentiles are not population percentiles.
+    if(delayed || !(count&31u))note(NVD_WORKER_POLL,pollFrame,requested,elapsed,0,
+        pollReason|(delayed?NVD_POLL_LATE:0)|(!(count&31u)?NVD_POLL_SAMPLED:0));
+    return true;
+}
+void NvdOutputEngine::recordCall(unsigned operation,uint64_t start,uint64_t end,int rawResult,bool ok,unsigned detail) {
+    uint64_t ns=0;
+    if(operation<NVD_CALL_RM_SUBMIT || operation>NVD_CALL_FLIP_APPLY)return;
+    bool clockValid=end>=start;
+    if(clockValid)absolutetime_to_nanoseconds(end-start,&ns);
+    CallStats &stats=callStats[operation-1];
+    uint64_t count=__atomic_add_fetch(&stats.calls,1,__ATOMIC_RELAXED),ordinal=count;
+    if(clockValid) {
+        __atomic_fetch_add(&stats.totalNs,ns,__ATOMIC_RELAXED);
+        if(ns>__atomic_load_n(&stats.maxNs,__ATOMIC_RELAXED))__atomic_store_n(&stats.maxNs,ns,__ATOMIC_RELAXED);
+    } else __atomic_fetch_add(&stats.invalidClocks,1,__ATOMIC_RELAXED);
+    bool slow=clockValid && ns>=250000ull;
+    if(slow)__atomic_fetch_add(&stats.slow,1,__ATOMIC_RELAXED);
+    if(!ok)__atomic_fetch_add(&stats.failures,1,__ATOMIC_RELAXED);
+    bool desktop=frameDiagnosticOpen && !(detail&NVD_CALL_CONTROL);
+    if(desktop) {
+        if(operation==NVD_CALL_RM_POLL)ordinal=++frameDmaPolls;
+        else if(operation==NVD_CALL_FLIP_QUERY)ordinal=++frameFlipQueries;
+        else ordinal=1;
+        if(operation==NVD_CALL_RM_POLL && ok && (detail&NVD_CALL_TERMINAL))frameDmaObserved=true;
+        if(!clockValid)frameClockInvalid=true;
+        else {
+            if(operation<=NVD_CALL_RM_POLL)frameRmNs+=ns;else frameKmsNs+=ns;
+            if(ns>frameMaxCallNs)frameMaxCallNs=ns;
+        }
+    }
+    bool repeated=operation==NVD_CALL_RM_POLL || operation==NVD_CALL_FLIP_QUERY;
+    bool sampled=repeated && !(count&31u);
+    if(log && (!repeated || sampled || slow || !ok || !clockValid || (detail&NVD_CALL_TERMINAL))) {
+        // Use the captured API-return tick, not the later diagnostic publication time.
+        NvdLogRecord r={};r.tick=end;r.session=session;r.head=head;r.frame=desktop?sourceTicket.sequence:0;
+        r.kind=NVD_OUTPUT_CALL;r.value0=ns;r.value1=ordinal;r.result=rawResult;
+        r.flags=operation|detail|(ok?NVD_CALL_OK:0)|(sampled?NVD_CALL_SAMPLED:0)|
+            (slow?NVD_CALL_SLOW:0)|(!clockValid?NVD_CALL_CLOCK_INVALID:0);
+        nvd_log_write(log,r);
+    }
+}
+void NvdOutputEngine::finishFrameDiagnostic(unsigned outcome) {
+    if(!frameDiagnosticOpen)return;
+    uint64_t end=mach_absolute_time(),wall=0;
+    if(end>=frameStarted)absolutetime_to_nanoseconds(end-frameStarted,&wall);else frameClockInvalid=true;
+    unsigned flags=outcome|(frameDmaObserved?NVD_FRAME_DMA_OBSERVED:0)|(frameClockInvalid?NVD_FRAME_CLOCK_INVALID:0);
+    note(NVD_FRAME_CALLS,sourceTicket.sequence,frameDmaPolls,frameFlipQueries,0,flags);
+    note(NVD_FRAME_CALL_TIME,sourceTicket.sequence,frameRmNs,frameKmsNs,0,flags);
+    note(NVD_FRAME_WORKER_TIME,sourceTicket.sequence,wall,frameMaxCallNs,0,flags);
+    frameDiagnosticOpen=false;
+}
+bool NvdOutputEngine::copyCeTrace(NvdCeTrace &trace) {
+    trace={};trace.version=NVD_CE_DIAGNOSTIC_VERSION;trace.bytes=sizeof(trace);
+    bool ok=ceApi.copyState && ceApi.copyState(targets[targetTicket.slot].copies[sourceTicket.slot],&trace) &&
+        trace.version==NVD_CE_DIAGNOSTIC_VERSION && trace.bytes==sizeof(trace) && (trace.flags&NVD_CE_TRACE_PLAN);
+    if(!ok)__atomic_fetch_add(&ceTraceFailures,1,__ATOMIC_RELAXED);
+    return ok;
+}
+void NvdOutputEngine::recordCeSubmit(bool ok) {
+    haveTracedProgress=false;NvdCeTrace trace={};
+    unsigned slots=(sourceTicket.slot<<NVD_CE_SOURCE_SHIFT)|(targetTicket.slot<<NVD_CE_TARGET_SHIFT);
+    if(!copyCeTrace(trace)) { note(NVD_CE_PLAN,sourceTicket.sequence,0,0,0,slots);return; }
+    unsigned flags=slots|NVD_CE_AVAILABLE|
+        (ok && (trace.flags&NVD_CE_TRACE_SUBMITTED)?NVD_CE_SUBMIT_OK:0)|
+        (trace.flags&NVD_CE_TRACE_BASE?NVD_CE_CACHED_BASE:0)|
+        (trace.flags&NVD_CE_TRACE_PARTIAL?NVD_CE_PARTIAL:0);
+    note(NVD_CE_PLAN,sourceTicket.sequence,trace.bytesTotal,trace.runs,0,flags);
+    note(NVD_CE_SUBMIT_WORK,sourceTicket.sequence,trace.targetWork,trace.submittedBefore,0,flags);
+    note(NVD_CE_SUBMIT_BASE,sourceTicket.sequence,trace.completedBefore,trace.submittedAfter,0,flags);
+}
+void NvdOutputEngine::recordCeProgress(bool complete,uint64_t returnedAt) {
+    NvdCeTrace trace={};if(!copyCeTrace(trace) || !(trace.flags&NVD_CE_TRACE_POLL))return;
+    bool changed=haveTracedProgress && tracedProgress!=trace.observedCompleted;
+    haveTracedProgress=true;tracedProgress=trace.observedCompleted;
+    bool sampled=!(trace.pollCount&31u);
+    if(trace.pollCount!=1 && !sampled && !changed && !complete)return;
+    if(!log)return;
+    NvdLogRecord r={};r.tick=returnedAt;r.session=session;r.head=head;r.frame=sourceTicket.sequence;
+    r.kind=NVD_CE_PROGRESS;r.value0=trace.observedCompleted;r.value1=trace.sharedSubmitted;
+    r.result=trace.pollCount && trace.pollCount<=INT32_MAX?(int)trace.pollCount:-1;
+    r.flags=NVD_CE_AVAILABLE|NVD_CE_POLL_VALID|(complete && (trace.flags&NVD_CE_TRACE_COMPLETE)?NVD_CE_COMPLETE:0)|
+        (sampled?NVD_CE_SAMPLED:0)|(changed?NVD_CE_CHANGED:0);
+    nvd_log_write(log,r);
+}
+void NvdOutputEngine::publishScheduling(IOService *owner) {
+    const char *keys[]={"NVDWorkerPolicyResult","NVDWorkerPeriodNs","NVDWorkerBudgetNs","NVDWorkerTimerWorkLoop",
+        "NVDPollArms","NVDPollCallbacks","NVDPollCancelled","NVDPollLateCallbacks","NVDPollMaxLatenessNs","NVDReadyKicks"};
+    uint64_t values[]={(uint32_t)workerPolicyResult,workerPeriodNs,workerBudgetNs,1,
+        __atomic_load_n(&pollArms,__ATOMIC_RELAXED),__atomic_load_n(&pollCallbacks,__ATOMIC_RELAXED),
+        __atomic_load_n(&pollCancelled,__ATOMIC_RELAXED),__atomic_load_n(&pollLateCallbacks,__ATOMIC_RELAXED),
+        __atomic_load_n(&pollMaxLatenessNs,__ATOMIC_RELAXED),__atomic_load_n(&readyKicks,__ATOMIC_RELAXED)};
+    for(unsigned i=0;i<10;++i)if(values[i]!=publishedScheduling[i] && owner->setProperty(keys[i],values[i],64))publishedScheduling[i]=values[i];
+    const char *callKeys[4][6]={
+        {"NVDRmSubmitCalls","NVDRmSubmitTotalNs","NVDRmSubmitMaxNs","NVDRmSubmitSlowCalls","NVDRmSubmitFailures","NVDRmSubmitInvalidClocks"},
+        {"NVDRmPollCalls","NVDRmPollTotalNs","NVDRmPollMaxNs","NVDRmPollSlowCalls","NVDRmPollFailures","NVDRmPollInvalidClocks"},
+        {"NVDFlipQueryCalls","NVDFlipQueryTotalNs","NVDFlipQueryMaxNs","NVDFlipQuerySlowCalls","NVDFlipQueryFailures","NVDFlipQueryInvalidClocks"},
+        {"NVDFlipApplyCalls","NVDFlipApplyTotalNs","NVDFlipApplyMaxNs","NVDFlipApplySlowCalls","NVDFlipApplyFailures","NVDFlipApplyInvalidClocks"}};
+    for(unsigned i=0;i<4;++i) {
+        CallStats &s=callStats[i];uint64_t fields[]={__atomic_load_n(&s.calls,__ATOMIC_RELAXED),__atomic_load_n(&s.totalNs,__ATOMIC_RELAXED),
+            __atomic_load_n(&s.maxNs,__ATOMIC_RELAXED),__atomic_load_n(&s.slow,__ATOMIC_RELAXED),
+            __atomic_load_n(&s.failures,__ATOMIC_RELAXED),__atomic_load_n(&s.invalidClocks,__ATOMIC_RELAXED)};
+        for(unsigned j=0;j<6;++j)if(fields[j]!=publishedCalls[i][j] && owner->setProperty(callKeys[i][j],fields[j],64))publishedCalls[i][j]=fields[j];
+    }
+    if(yieldApi.totals) {
+        NvdYieldTotals totals={};yieldApi.totals(&totals);
+        const char *yieldKeys[]={"NVDKmsYieldCalls","NVDKmsYieldTotalNs","NVDKmsYieldMaxNs",
+            "NVDKmsYieldSlowCalls","NVDKmsYieldInvalidClocks","NVDKmsYieldScopeRefusals"};
+        uint64_t yieldValues[]={totals.timing.calls,totals.timing.totalNs,totals.timing.maxNs,
+            totals.timing.slow,totals.timing.invalidClocks,totals.scopeRefusals};
+        for(unsigned i=0;i<6;++i)if(yieldValues[i]!=publishedYield[i] && owner->setProperty(yieldKeys[i],yieldValues[i],64))publishedYield[i]=yieldValues[i];
+    }
+    uint64_t ceFailures=__atomic_load_n(&ceTraceFailures,__ATOMIC_RELAXED),ceAvailable=ceApi.copyState!=nullptr;
+    if(ceFailures!=publishedCeFailures && owner->setProperty("NVDCeTraceFailures",ceFailures,64))publishedCeFailures=ceFailures;
+    if(ceAvailable!=publishedCeAvailable && owner->setProperty("NVDCeTraceAvailable",ceAvailable,64))publishedCeAvailable=ceAvailable;
+}
 
 void NvdOutputEngine::fault(int status) {
+    cancelPoll();
     IOLockLock(lock); faulted = true; closing = true;
     if (active) nvd_target_quarantine(&targetSet, targetTicket);
     IOLockUnlock(lock);
     note(status==(int)kIOReturnTimeout?NVD_TIMEOUT:NVD_REJECTED, active ? sourceTicket.sequence : 0, 0, 0, status);
+    finishFrameDiagnostic(NVD_FRAME_FAULTED);
     IOLog("NVDisplayOnly: native output stopped; pinned DMA/scanout resources retained (status %#x)\n", status);
 }
 
@@ -173,19 +336,29 @@ void NvdOutputEngine::step() {
         active = taken && target != NVD_NO_TARGET;
         IOLockUnlock(lock);
         if (!active) return;
+        frameStarted=mach_absolute_time();frameDmaPolls=frameFlipQueries=frameRmNs=frameKmsNs=frameMaxCallNs=0;
+        frameDiagnosticOpen=true;frameDmaObserved=frameClockInvalid=false;
         note(NVD_WORKER_WAKE, sourceTicket.sequence); note(NVD_DMA_SUBMIT, sourceTicket.sequence, bytes);
-        if (rm.submit(targets[target].copies[sourceTicket.slot]) != NV_OK) { fault(kIOReturnIOError); return; }
-        copying = true; waitingSince = mach_absolute_time();
+        uint64_t callStart=mach_absolute_time();NV_STATUS status=rm.submit(targets[target].copies[sourceTicket.slot]);
+        uint64_t callEnd=mach_absolute_time();
+        if(status==NV_OK) { copying=true;waitingSince=callEnd; }
+        recordCall(NVD_CALL_RM_SUBMIT,callStart,callEnd,(int)status,status==NV_OK);
+        recordCeSubmit(status==NV_OK);
+        if (status != NV_OK) { fault(kIOReturnIOError); return; }
     }
     if (!active) return;
     if (copying) {
         NvBool complete = NV_FALSE; NvU64 ns = 0;
+        uint64_t callStart=mach_absolute_time();
         NV_STATUS status = rm.poll(targets[targetTicket.slot].copies[sourceTicket.slot], &complete, &ns);
+        uint64_t callEnd=mach_absolute_time();
+        recordCall(NVD_CALL_RM_POLL,callStart,callEnd,(int)status,status==NV_OK,status==NV_OK && complete?NVD_CALL_TERMINAL:0);
         if (status != NV_OK) { fault((int)status); return; }
+        recordCeProgress(complete,callEnd);
         if (!complete) {
             uint64_t wall = 0; absolutetime_to_nanoseconds(mach_absolute_time() - waitingSince, &wall);
             if (wall > 100000000ull) { fault(kIOReturnTimeout); return; }
-            timer->setTimeoutUS(100); return;
+            schedulePoll(100,NVD_POLL_DMA); return;
         }
         note(NVD_DMA_FENCE, sourceTicket.sequence, ns); // Host observation only: no invented GPU timestamp.
         IOLockLock(lock); bool valid = nvd_target_completed(&targetSet, targetTicket); IOLockUnlock(lock);
@@ -194,11 +367,14 @@ void NvdOutputEngine::step() {
     }
     // A previous accepted flip MUST have completed before its old front retires.
     NvBool pending = NV_TRUE;
-    if (!kms->getFlipPendingStatus(device, head, NVKMS_KAPI_LAYER_PRIMARY_IDX, &pending)) { fault(kIOReturnIOError); return; }
+    uint64_t queryStart=mach_absolute_time();bool queried=kms->getFlipPendingStatus(device, head, NVKMS_KAPI_LAYER_PRIMARY_IDX, &pending);
+    uint64_t queryEnd=mach_absolute_time();
+    recordCall(NVD_CALL_FLIP_QUERY,queryStart,queryEnd,(int)queried,queried,queried?(pending?NVD_CALL_PENDING:NVD_CALL_TERMINAL):0);
+    if (!queried) { fault(kIOReturnIOError); return; }
     if (pending) {
         uint64_t wall = 0; absolutetime_to_nanoseconds(mach_absolute_time() - waitingSince, &wall);
         if (wall > 100000000ull) { fault(kIOReturnTimeout); return; }
-        timer->setTimeoutUS(250); return;
+        schedulePoll(250,NVD_POLL_FLIP); return;
     }
     IOLockLock(lock); stopped = closing;
     bool valid = nvd_target_prior_latched(&targetSet) && nvd_target_matches(&targetSet, targetTicket);
@@ -216,9 +392,13 @@ void NvdOutputEngine::step() {
     }
     IOLockLock(lock);
     valid = snapshot_finish(&snapshots, sourceTicket); active = false;
+    bool ready=false;for(unsigned s=0;s<SNAPSHOT_SLOTS;++s)if(snapshots.state[s]==SNAP_READY)ready=true;
     IOLockUnlock(lock);
     if (!valid) { fault(kIOReturnNotPermitted); return; }
-    if (!stopped) timer->setTimeoutUS(0); // Consume the newest ready snapshot next.
+    finishFrameDiagnostic(stopped?NVD_FRAME_DRAINED:NVD_FRAME_ACCEPTED);
+    // No timer/thread-pool detour for ready work. A producer racing after this
+    // locked check signals its own wake, so an empty queue does not need polling.
+    if (!stopped && ready) { __atomic_fetch_add(&readyKicks,1,__ATOMIC_RELAXED);wake->interruptOccurred(nullptr,nullptr,0); }
 }
 
 IOReturn NvdOutputEngine::applyGamma(NvdGammaOutput *gamma, NvKmsKapiSurface *boot) {
@@ -247,7 +427,22 @@ bool NvdOutputEngine::submitSurface(NvKmsKapiSurface *surface) {
     layer.config.srcHeight = layer.config.dstHeight = (NvU16)mode.timings.vVisible;
     layer.config.compParams.compMode = NVKMS_COMPOSITION_BLENDING_MODE_OPAQUE;
     layer.config.tearing = NV_FALSE; layer.flags.surfaceChanged = NV_TRUE;
-    return kms->applyModeSetConfig(device, request, reply, NV_TRUE) && reply->flipResult == NV_KMS_FLIP_RESULT_SUCCESS;
+    NvdYieldProbe probe={};bool scoped=yieldApi.begin && yieldApi.end && yieldApi.begin(&probe);
+    uint64_t callStart=mach_absolute_time();bool applied=kms->applyModeSetConfig(device, request, reply, NV_TRUE);
+    uint64_t callEnd=mach_absolute_time();
+    bool measured=scoped && yieldApi.end(&probe);
+    bool accepted=applied && reply->flipResult == NV_KMS_FLIP_RESULT_SUCCESS;
+    bool control=!active || surface!=targets[targetTicket.slot].surface;
+    // The reply result is only meaningful when applied=true; the log flags retain that fact.
+    recordCall(NVD_CALL_FLIP_APPLY,callStart,callEnd,(int)reply->flipResult,accepted,
+        (applied?NVD_CALL_API_TRUE:0)|(control?NVD_CALL_CONTROL:0));
+    if(log) {
+        NvdLogRecord r={};r.tick=callEnd;r.session=session;r.head=head;r.frame=control?0:sourceTicket.sequence;
+        r.kind=NVD_FLIP_YIELD;r.value0=probe.totalNs;r.value1=probe.calls;
+        r.flags=(measured?NVD_BOUNDARY_AVAILABLE:0)|(probe.invalidClocks?NVD_BOUNDARY_CLOCK_INVALID:0)|
+            (control?NVD_BOUNDARY_CONTROL:0);nvd_log_write(log,r);
+    }
+    return accepted;
 }
 
 bool NvdOutputEngine::shutdown(NvKmsKapiSurface *retainedHandoff) {
@@ -268,7 +463,10 @@ bool NvdOutputEngine::shutdownLocked(NvKmsKapiSurface *retainedHandoff) {
     if (busy) return false;
     if (device && kms && targetSet.front != NVD_NO_TARGET) {
         NvBool pending = NV_TRUE;
-        if (!kms->getFlipPendingStatus(device, head, NVKMS_KAPI_LAYER_PRIMARY_IDX, &pending) || pending) return false;
+        uint64_t queryStart=mach_absolute_time();bool queried=kms->getFlipPendingStatus(device, head, NVKMS_KAPI_LAYER_PRIMARY_IDX, &pending);
+        uint64_t queryEnd=mach_absolute_time();
+        recordCall(NVD_CALL_FLIP_QUERY,queryStart,queryEnd,(int)queried,queried,NVD_CALL_CONTROL|(queried?(pending?NVD_CALL_PENDING:NVD_CALL_TERMINAL):0));
+        if (!queried || pending) return false;
         // The handoff surface/backing stays owned by the controller until after
         // this engine and its device have been quiesced. Never reuse a DMA target.
         if (!retainedHandoff) return false;
@@ -281,7 +479,7 @@ bool NvdOutputEngine::shutdownLocked(NvKmsKapiSurface *retainedHandoff) {
         // getFlipPendingStatus above proved the accepted handoff has completed.
         IOLockLock(lock); targetSet.front = targetSet.previous = NVD_NO_TARGET; IOLockUnlock(lock);
     }
-    if (wake) wake->disable(); if (timer) timer->cancelTimeout();
+    if (wake) wake->disable(); cancelPoll();if(timer)timer->cancelTimeout();
     if (!releaseStorage()) return false;
     note(NVD_SESSION_CLOSE);
     if (workerReference) { workerReference = false; release(); }

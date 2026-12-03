@@ -1,5 +1,12 @@
 NullMoth NVIDIA Metal driver — third-party components
 
+NootedRed/  Source integration of steve12311/NootedRed, pinned in NootedRed/UPSTREAM.json.
+            Copyright ChefKiss and contributors; Thou Shalt Not Profit License 1.5
+            (NootedRed/LICENSE). Local modifications are described in NootedRed/LOCAL-CHANGES.txt.
+            This directory remains under its own license; no upstream endorsement is implied.
+            AMD firmware, Lilu and MacKernelSDK are external fixed build inputs and are not
+            distributed as part of this source snapshot.
+
 The licence texts below ship in the package's licenses/ folder and are installed to /Library/NullMoth/licenses.
 
 translator/  Based on metal2vulkan, Copyright (C) Anees Iqbal

@@ -6,6 +6,7 @@
 #define NVD_CE_UPLOAD_H
 #include <nvtypes.h>
 #include <nvstatus.h>
+#include "ce-diagnostics.h"
 typedef struct NvdCeUpload NvdCeUpload;
 #ifdef __cplusplus
 extern "C" {
@@ -17,6 +18,8 @@ NV_STATUS nvd_ce_upload_submit(NvdCeUpload *upload);
 NV_STATUS nvd_ce_upload_readback(NvdCeUpload *upload);
 /* A successful poll with completed=false does not release any ownership. */
 NV_STATUS nvd_ce_upload_poll(NvdCeUpload *upload, NvBool *completed, NvU64 *wallNs);
+/* Cached observations only; same serialized channel owner, no extra RM/GPU read. */
+int nvd_ce_upload_trace(const NvdCeUpload *upload,NvdCeTrace *out);
 /* Refuses in-flight or uncertain submissions. On success consumes *upload. */
 NV_STATUS nvd_ce_upload_close(NvdCeUpload **upload);
 #ifdef __cplusplus

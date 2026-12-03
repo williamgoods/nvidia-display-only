@@ -45,7 +45,7 @@ def package(build,out,target_version='0.1.2',baseline_version='0.1.1'):
     for name in ('NVDCore','NVDisplayOnly'):shutil.copytree(build/(name+'.kext'),out/(name+'.kext'))
     for name in ('collect-native-log','build-state.json'):shutil.copyfile(build/name,out/name)
     for name in ('update-native.py','preflight-native.py','decode-log.py','analyze-log.py'):shutil.copyfile(HERE/name,out/name)
-    if target_version in ('0.1.4','0.1.5','0.1.6'):shutil.copyfile(HERE/'analyze-boot-log.py',out/'analyze-boot-log.py')
+    if target_version in ('0.1.4','0.1.5','0.1.6','0.1.7','0.1.8','0.1.9','0.1.10','0.1.11'):shutil.copyfile(HERE/'analyze-boot-log.py',out/'analyze-boot-log.py')
     (out/'collect-native-log').chmod(0o755)
     (out/'baseline-current.json').write_text(json.dumps(record,indent=2)+'\n')
     (out/'preflight-evidence.json').write_text(json.dumps(proof,indent=2)+'\n')
@@ -72,6 +72,41 @@ def package(build,out,target_version='0.1.2',baseline_version='0.1.1'):
             '颜色请求、保存、原始提交结果、完成观察和失败分别记录，保留 LUT front/pending 退役与不确定资源隔离。\n'
             '主机测试和构建通过，不代表实机夜览生效。重启后先在静止桌面开关夜览、调节色温并核对颜色日志。\n'
             '仍限定 Darwin 24 x86_64 SDR；HDR/pregamma/post-CSC VID 事务不支持。\n\n')
+    if target_version=='0.1.7':
+        diagnostic_note=('0.1.7 在已可用的 0.1.6 基础上尝试改进输出调度，保留 Gamma/夜览路径。\n'
+            '完成轮询显式运行在输出工作线程，READY 快照直接唤醒；保留真实 DMA 完成和缓冲退役检查。\n'
+            'worker_poll 普通回调每 32 次记录一次，迟到至少 250 微秒和设置失败始终尝试记录。\n'
+            '全量计数约每秒发布；日志延迟百分位有抽样偏差，不能当成全量 P95/P99 或纯 GPU 时间。\n'
+            '重启后先确认出图和夜览，再对照相同动画在轻负载和 CPU 忙时的卡顿、迟到、合并与 CPU 占用。\n'
+            '主机测试和构建通过不代表满载流畅度改善；轮询更准也可能增加唤醒和能耗。\n\n')
+    if target_version=='0.1.8':
+        diagnostic_note=('0.1.8 在已可用的 0.1.7 基础上增加详细诊断，保留出图、Gamma/夜览及调度路径。\n'
+            'output_call 记录 RM 提交/完成查询、翻转状态查询/提交的主机调用耗时和真实结果域。\n'
+            '普通重复查询每 32 次抽样，慢调用至少 250 微秒、失败和完成观察始终尝试记录。\n'
+            '每帧摘要区分提交接受、关闭排空和故障隔离；24 项全量计数约每秒发布。\n'
+            '主机调用耗时包括抢占和内部锁等待，不是纯 GPU 时间；提交接受不是物理扫描完成。\n'
+            '日志锁竞争丢失和不完整摘要必须检查；主机测试不证明实机开销可以忽略。\n'
+            '重启后先确认出图和夜览，再用相同浏览器负载采集并在卡顿时按 Return 标记。\n'
+            '尚无本版实机性能结论；不改变轮询间隔、故障期限、真实完成或缓冲退役检查。\n\n')
+    if target_version=='0.1.9':
+        diagnostic_note=('0.1.9 增加 NVKMS yield、CPU 源表面同步和 VBL 交付诊断。\n'
+            'yield 仍执行原来的 IOSleep(1)，没有改变调度或真实完成条件。\n'
+            'flip_yield 只统计当前线程同步翻转内的 yield；不可用或缺失不当成零。\n'
+            'source_link 将独立源操作关联到实际快照帧；源锁耗时不是 AMD GPU 执行时间。\n'
+            'VBL 记录真实硬件回调观测到 family 回调入口的延迟，普通动作每 32 次抽样。\n'
+            '合并交付和 count skew 不是丢 VBL 数，翻转提交接受不是物理扫描时间。\n'
+            '计数快照约每秒发布；新增计时有开销，需相同负载采样，主机测试不证明实机改善。\n\n')
+    if target_version=='0.1.10':
+        diagnostic_note=('0.1.10 增加 CE 分段数、实际提交 work ID 及原完成查询的进度诊断。\n'
+            '只复制原提交／轮询的缓存观测，没有增加 GPU 完成读取；提交前 completed 是缓存值。\n'
+            '低频只读 PCIe Link Status，不改链路控制、功耗或频率；它不是 GPU 时钟测量。\n'
+            '保留原一毫秒 yield、真实完成、三缓冲和故障隔离，用于进一步定位约 9 ms 的 CE 长尾。\n'
+            '新增诊断有开销，尚无实机性能改善结论；卡顿时按 Return 标记。\n\n')
+    if target_version=='0.1.11':
+        diagnostic_note=('0.1.11 是 NootedRed 1.0.1 的联合源码基线。\n'
+            '两边发布匹配的联合构建身份，采样前后记录 AMD SRD/显示补丁状态；这些不是像素有效或完成标志。\n'
+            '保留原生同步、真实完成及缓冲退役，没有启用频率或链路策略实验。\n'
+            '尚无本版实机性能改善结论。\n\n')
     (out/'UPDATE-README.txt').write_text(f'''{target_version} 原生输出试验更新
 
 {diagnostic_note}安装前核对 {baseline_version} 当前文件、缓存和状态，验证原来两份 3.1.907 备份与 Recovery。

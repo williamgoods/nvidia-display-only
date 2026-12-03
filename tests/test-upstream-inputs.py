@@ -13,6 +13,19 @@ spec.loader.exec_module(prepare)
 
 
 class SourcePinTests(unittest.TestCase):
+    def test_generated_yield_adaptation_preserves_pinned_source(self):
+        upstream=ROOT/'upstream/kexts/NVRM/os-nvkms-xnu.cpp'
+        before=hashlib.sha256(upstream.read_bytes()).hexdigest()
+        with tempfile.TemporaryDirectory() as folder:
+            out=Path(folder)/'core';prepare.prepare(out)
+            self.assertIn('void nvkms_yield(void) { nvd_kms_yield(); }',(out/'os-nvkms-xnu.cpp').read_text())
+            self.assertIn('IOSleep(1)',(out/'kms-yield.cpp').read_text())
+            self.assertIn('NVD_YIELD_INTERFACE_NAME',(out/'NVRM.cpp').read_text())
+            self.assertIn('kms-yield.cpp os-nvkms-xnu.cpp',(out/'native-build.txt').read_text())
+            self.assertIn('NVD_CE_DIAGNOSTIC_NAME',(out/'NVRM.cpp').read_text())
+            self.assertIn('nvd_read_pcie_link',(out/'NVRM.cpp').read_text())
+        self.assertEqual(hashlib.sha256(upstream.read_bytes()).hexdigest(),before)
+
     def fixture(self, root):
         (root / 'source.c').write_bytes(b'int example;\n')
         (root / 'inputs.json').write_text(json.dumps({
